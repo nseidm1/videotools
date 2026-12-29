@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "videotools"
+description = "See a video's timing without playing it"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "Apache-2.0" }
+dependencies = ["numpy>=1.22"]
+dynamic = ["version"]
+
+[project.scripts]
+videotools = "videotools.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/nseidm1/videotools"
+
+[tool.setuptools]
+packages = ["videotools"]
+
+[tool.setuptools.dynamic]
+version = { attr = "videotools.__version__" }
+
+[tool.setuptools.package-data]
+videotools = ["prompts/*.md"]

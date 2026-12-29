@@ -1,0 +1,125 @@
+<h1 align="center">videotools</h1>
+
+<p align="center">
+  See a video's timing without playing it: where it falls silent, where it drags, and what a stranger does not understand.
+</p>
+
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#commands">Commands</a> ·
+  <a href="#blind-reviews">Blind reviews</a> ·
+  <a href="#macos-helpers">macOS helpers</a>
+</p>
+
+A script or a set of stills can look right while the finished video feels wrong. A reaction comes two seconds late, a line
+hangs in silence, a joke lands on a frame where nobody can see it. These faults live in the timing, and most automatic checks
+never look at it.
+
+`videotools` puts the timing on paper. It lays a video out as sheets, with the second, the loudness and the spoken words under
+every frame, so that a person or a language model can read the rhythm. Around that are a few small tools for the faults a
+machine can find by itself.
+
+![A timeline sheet: a grid of frames, each with a loudness bar, its second and the words spoken there](assets/timeline.jpg)
+
+_A test clip with a clock in the picture. The gap in the yellow bars is a silence from 1.0 to 2.5 seconds._
+
+## Install
+
+You need Python 3.9 or newer and [ffmpeg](https://ffmpeg.org) on your path. NumPy is the only Python dependency.
+
+```bash
+git clone https://github.com/nseidm1/videotools.git
+cd videotools
+pip install .
+```
+
+## Quick start
+
+```bash
+videotools silence film.mp4             # where is nothing heard?
+videotools glitches film.mp4            # does a single wrong frame flash by, does the picture freeze?
+videotools timeline film.mp4 sheets/    # lay the whole film out on paper
+```
+
+`silence` prints every long pause and a total:
+
+```text
+   1.00 to    2.50   1.50 s of silence
+Quiet for 1.5 of 5.0 s, 1 long silences
+```
+
+## Commands
+
+| Command                              | What it does                                                                     |
+| ------------------------------------ | -------------------------------------------------------------------------------- |
+| `videotools timeline VIDEO FOLDER`   | Writes sheets with frame, second, loudness and words, plus a list of silences    |
+| `videotools silence VIDEO`           | Lists the stretches in which nothing is heard                                    |
+| `videotools glitches VIDEO`          | Finds single wrong frames and frozen stretches; exits with 1 when it finds any   |
+| `videotools compare SHEET CLIP ...`  | Puts several clips on one sheet, a row each, to choose the best take             |
+| `videotools shrink VIDEO OUT --size` | Fits a video under a size in MiB with a two-pass encode, for a chat or a phone   |
+| `videotools review FOLDER`           | Asks isolated reviewers what is wrong with the timing or what they do not follow |
+
+`videotools COMMAND --help` lists the options.
+
+To show the spoken words, pass their times as JSON. The [macOS helper](#macos-helpers) `word-times` writes this format, and most
+speech recognizers can be converted to it in a line or two:
+
+```json
+[
+  { "start": 0.3, "word": "What" },
+  { "start": 0.55, "word": "was" },
+  { "start": 0.8, "word": "that?" }
+]
+```
+
+```bash
+videotools timeline film.mp4 sheets/ --words words.json
+```
+
+## Blind reviews
+
+`videotools review` shows the sheets to several reviewers and collects what they find. It needs
+[Claude Code](https://claude.com/claude-code), signed in, and uses your account.
+
+```bash
+videotools timeline film.mp4 sheets/
+videotools review sheets/ --kind timing     # what drags, what would no real person do?
+videotools review sheets/ --kind meaning    # what does a stranger not understand?
+```
+
+A reviewer who has heard your opinion repeats it. Each one here is therefore a separate process in an empty folder: no project
+files, no settings, no memory of your conversation. To be sure, name words that only someone who knows your opinion would use,
+and an answer from a reviewer who saw one of them is marked as not usable:
+
+```bash
+videotools review sheets/ --leak "too slow" --leak "the closet"
+```
+
+**Use the reviewers to find faults, not to approve a video.** In our own test they pointed at real problems nobody had
+mentioned, and missed some that a person had seen at once. [docs/reviewing.md](docs/reviewing.md) has the numbers, and shows how
+to test a reviewer before you rely on it.
+
+## macOS helpers
+
+Four small Swift programs use what is built into macOS. Build them with `macos/build.sh`; you need Xcode or its command line
+tools.
+
+| Program                              | What it does                                                                         |
+| ------------------------------------ | ------------------------------------------------------------------------------------ |
+| `word-times FILE [LOCALE]`           | When each word is spoken, as JSON for `videotools timeline --words` (macOS 26)       |
+| `face-track VIDEO [START] [SECONDS]` | Head rotation and the outlines of eyes, brows, nose and lips in every frame, as JSON |
+| `sound-tags FILE [SECONDS]`          | What a recording sounds like: speech, laughter, a door, and so on                    |
+| `cut-out PICTURE PREFIX`             | A mask for everything that stands out from the background of a picture               |
+
+They run on the Mac itself. The first use of `word-times` in a language may make macOS download its speech model.
+
+## More to read
+
+- [Reviewing a video on paper](docs/reviewing.md): how to read a sheet, and how to test a reviewer
+- [Human timing in generated video](docs/human-timing.md): what made our generated characters react like people
+- [Contributing](CONTRIBUTING.md)
+
+## License
+
+[Apache-2.0](LICENSE)

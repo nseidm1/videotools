@@ -1,0 +1,114 @@
+"""The command line: one subcommand per tool."""
+
+import argparse
+import sys
+
+from videotools import __version__, compare, glitches, review, shrink, silence, timeline
+from videotools.ffmpeg import MediaError
+
+QUIET = "silence is below this, in dB (-40)"
+
+
+def _timeline(args):
+    words = timeline.load_words(args.words) if args.words else ()
+    for path in timeline.write(args.video, args.folder, args.fps, words=words, quiet=args.quiet):
+        print(path)
+    return 0
+
+
+def _silence(args):
+    print(silence.report(args.video, args.quiet, args.shortest))
+    return 0
+
+
+def _glitches(args):
+    text, found = glitches.report(args.video, args.freeze)
+    print(text)
+    return 1 if found else 0
+
+
+def _compare(args):
+    compare.write(args.sheet, args.clips, args.count)
+    print(args.sheet)
+    return 0
+
+
+def _shrink(args):
+    size = shrink.write(args.video, args.output, args.size, args.height)
+    print(f"{args.output}: {size:.1f} MiB")
+    return 0 if size <= args.size else 1
+
+
+def _review(args):
+    results = review.ask(args.folder, args.kind, args.count, args.model, args.leak)
+    for number, result in enumerate(results, 1):
+        state = f"NOT USABLE, {result.problem}" if result.problem else "usable"
+        print(f"## Reviewer {number} ({state})\n\n{result.text}\n")
+    return 1 if all(result.problem for result in results) else 0
+
+
+def _positive(kind):
+    def parse(text):
+        value = kind(text)
+        if value <= 0:
+            raise argparse.ArgumentTypeError("must be greater than 0")
+        return value
+
+    return parse
+
+
+def parser():
+    """Build the argument parser."""
+    top = argparse.ArgumentParser(prog="videotools", description="Review a video's timing.")
+    top.add_argument("--version", action="version", version=__version__)
+    commands = top.add_subparsers(dest="command", required=True, metavar="command")
+
+    def add(name, run, text):
+        command = commands.add_parser(name, help=text, description=text)
+        command.set_defaults(run=run)
+        return command
+
+    one = add("timeline", _timeline, "write sheets with frames, seconds, loudness and words")
+    one.add_argument("video")
+    one.add_argument("folder")
+    one.add_argument("--fps", type=_positive(float), default=4.0, help="frames per second (4)")
+    one.add_argument("--words", help='JSON list of {"start": seconds, "word": text}')
+    one.add_argument("--quiet", type=float, default=-40.0, help=QUIET)
+
+    one = add("silence", _silence, "list the stretches in which nothing is heard")
+    one.add_argument("video")
+    one.add_argument("--quiet", type=float, default=-40.0, help=QUIET)
+    one.add_argument("--shortest", type=_positive(float), default=0.7, help="in seconds (0.7)")
+
+    one = add("glitches", _glitches, "find single wrong frames and frozen stretches")
+    one.add_argument("video")
+    one.add_argument("--freeze", type=_positive(float), default=0.5, help="in seconds (0.5)")
+
+    one = add("compare", _compare, "put several clips on one sheet, a row each")
+    one.add_argument("sheet", help="the .jpg or .png to write")
+    one.add_argument("clips", nargs="+")
+    one.add_argument("--count", type=_positive(int), default=8, help="frames per clip (8)")
+
+    one = add("shrink", _shrink, "fit a video under a file size")
+    one.add_argument("video")
+    one.add_argument("output")
+    one.add_argument("--size", type=_positive(float), required=True, help="in MiB")
+    one.add_argument("--height", type=_positive(int), help="scale to this height")
+
+    one = add("review", _review, "ask isolated reviewers about the sheets (needs Claude Code)")
+    one.add_argument("folder", help="a folder written by `videotools timeline`")
+    one.add_argument("--kind", choices=review.KINDS, default="timing")
+    one.add_argument("--count", type=_positive(int), default=3, help="number of reviewers (3)")
+    one.add_argument("--model", default="haiku")
+    one.add_argument("--leak", action="append", default=[], help="a word no reviewer may have seen")
+    return top
+
+
+def main(argv=None):
+    """Run the command line and return its exit code."""
+    args = parser().parse_args(argv)
+    try:
+        return args.run(args)
+    except (MediaError, ValueError, OSError) as problem:
+        print(f"videotools: {problem}", file=sys.stderr)
+        return 2
