@@ -63,6 +63,7 @@ Quiet for 1.5 of 5.0 s, 1 long silences
 | `videotools review FOLDER`           | Asks isolated reviewers what is wrong with the timing or what they do not follow |
 | `videotools story TABLE`             | Checks a table of beats for missing reasons, set-ups and pay-offs                |
 | `videotools voices REF TAKE ...`     | Sorts takes of a line by how close their voice is to a reference                 |
+| `videotools rooms VIDEO SHOTS`       | Finds shots in which the same place suddenly has another light                   |
 | `videotools delivery VIDEO`          | Checks a finished file for flashes, black ends, gaps, clicks and clipped sound   |
 
 `videotools COMMAND --help` lists the options. The commands that look for faults exit with 1 when they find any, and with 2 when
@@ -110,6 +111,19 @@ before it, a greeting from somebody who has been talking all along. It cannot te
 `videotools delivery film.mp4` looks at the encoded file, the one a viewer gets. Its limit for flashes is that of
 [WCAG 2.3.1](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html), three in one second. It is a
 first check, not a certified test for photosensitive epilepsy.
+
+`videotools rooms film.mp4 shots.json` needs to know where the shots are. Give their lengths in the order of the film; `grid`
+marks a picture of four windows:
+
+```json
+[
+  { "name": "kitchen", "seconds": 2.5 },
+  { "name": "garden", "seconds": 1.75 },
+  { "name": "all four", "seconds": 3, "grid": true }
+]
+```
+
+It finds by itself which shots show the same place, and measures only what stands still in them, so the people do not count.
 
 ## Blind reviews
 
