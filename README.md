@@ -9,6 +9,7 @@
   <a href="#quick-start">Quick start</a> ·
   <a href="#commands">Commands</a> ·
   <a href="#before-you-film-the-story">Story</a> ·
+  <a href="#before-it-goes-out">Before it goes out</a> ·
   <a href="#blind-reviews">Blind reviews</a> ·
   <a href="#macos-helpers">macOS helpers</a>
 </p>
@@ -62,6 +63,7 @@ Quiet for 1.5 of 5.0 s, 1 long silences
 | `videotools review FOLDER`           | Asks isolated reviewers what is wrong with the timing or what they do not follow |
 | `videotools story TABLE`             | Checks a table of beats for missing reasons, set-ups and pay-offs                |
 | `videotools voices REF TAKE ...`     | Sorts takes of a line by how close their voice is to a reference                 |
+| `videotools delivery VIDEO`          | Checks a finished file for flashes, black ends, gaps, clicks and clipped sound   |
 
 `videotools COMMAND --help` lists the options. The commands that look for faults exit with 1 when they find any, and with 2 when
 they could not run.
@@ -102,6 +104,12 @@ videotools story new.txt --old story.txt     # which beats lean on the ones you 
 
 It finds what is missing: a beat that only comes after the one before, an outburst nobody provoked, a reveal without a sign
 before it, a greeting from somebody who has been talking all along. It cannot tell whether a reason is good or a line is funny.
+
+## Before it goes out
+
+`videotools delivery film.mp4` looks at the encoded file, the one a viewer gets. Its limit for flashes is that of
+[WCAG 2.3.1](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html), three in one second. It is a
+first check, not a certified test for photosensitive epilepsy.
 
 ## Blind reviews
 

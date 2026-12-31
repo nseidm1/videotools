@@ -56,12 +56,23 @@ def frames(path, width, height, fps=None, start=0.0, count=None, gray=False):
     return np.frombuffer(raw, np.uint8).reshape(shape)
 
 
-def sound(path, rate=16000):
-    """Decode the sound to mono samples between -1 and 1. Empty when there is no sound."""
+def frame_times(path):
+    """The second at which each frame of the first video stream is shown, in order."""
+    options = ["-select_streams", "v:0", "-show_entries", "packet=pts_time", "-of", "csv=p=0"]
+    found = (line.strip(",") for line in run("ffprobe", *options, path).decode().split())
+    return np.array(sorted(float(time) for time in found if time and time != "N/A"))
+
+
+def sound(path, rate=16000, channels=1):
+    """Decode the sound to samples between -1 and 1. Empty when there is no sound.
+
+    One channel comes back as (n,), more as (n, channels).
+    """
+    shape = (-1,) if channels == 1 else (-1, channels)
     if not _streams(path, "a:0", "codec_name"):
-        return np.zeros(0)
-    raw = run("ffmpeg", "-i", path, "-vn", "-ac", 1, "-ar", rate, "-f", "s16le", "-")
-    return np.frombuffer(raw, np.int16) / 32768
+        return np.zeros(0).reshape(shape)
+    raw = run("ffmpeg", "-i", path, "-vn", "-ac", channels, "-ar", rate, "-f", "s16le", "-")
+    return np.frombuffer(raw, np.int16).reshape(shape) / 32768
 
 
 def write_image(path, picture):
