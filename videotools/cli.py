@@ -6,6 +6,7 @@ import sys
 from videotools import (
     __version__,
     compare,
+    cut,
     delivery,
     glitches,
     lips,
@@ -93,6 +94,12 @@ def _takes(args):
 def _lips(args):
     print(lips.report(args.sheet, args.sound, args.box, args.clips, args.early))
     return 0
+
+
+def _cut(args):
+    text, wrong = cut.report(args.video, args.edit, args.lines, args.order, args.old)
+    print(text)
+    return 1 if wrong else 0
 
 
 def _voices(args):
@@ -189,8 +196,17 @@ def parser():
     one.add_argument("shots", help='JSON list of {"name": text, "seconds": number}')
     one.add_argument("--sheet", help="also write the views of each place side by side")
 
+    one = add("cut", _cut, "check a finished cut for everything at once, with shot and second")
+    one.add_argument("video")
+    one.add_argument("edit", help='JSON with "shots" and "sounds", see the README')
+    one.add_argument("--lines", help="who says what in which sound (talk.json beside the edit)")
+    one.add_argument("--order", help="causes and effects (order.json beside the edit)")
+    one.add_argument(
+        "--old", nargs=2, metavar=("VIDEO", "EDIT"), help="only count what this cut also has"
+    )
+
     one = add("talk", _talk, "measure waits, pauses, speed and loudness of the spoken lines")
-    one.add_argument("edit", help='JSON with "shots" and "sounds"')
+    one.add_argument("edit", help='JSON with "shots" and "sounds", see the README')
     one.add_argument("lines", help='JSON {"file.wav": [who, words, "say" or "soft"]}')
 
     one = add("lips", _lips, "find the take whose lips are on the voice")

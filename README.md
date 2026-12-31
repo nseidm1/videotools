@@ -10,6 +10,7 @@
   <a href="#commands">Commands</a> ·
   <a href="#before-you-film-the-story">Story</a> ·
   <a href="#choose-the-best-take">Takes</a> ·
+  <a href="#check-a-cut">Cut</a> ·
   <a href="#before-it-goes-out">Before it goes out</a> ·
   <a href="#blind-reviews">Blind reviews</a> ·
   <a href="#macos-helpers">macOS helpers</a>
@@ -63,6 +64,7 @@ Quiet for 1.5 of 5.0 s, 1 long silences
 | `videotools shrink VIDEO OUT --size`       | Fits a video under a size in MiB with a two-pass encode, for a chat or a phone   |
 | `videotools review FOLDER`                 | Asks isolated reviewers what is wrong with the timing or what they do not follow |
 | `videotools story TABLE`                   | Checks a table of beats for missing reasons, set-ups and pay-offs                |
+| `videotools cut VIDEO EDIT`                | Checks a finished cut for everything at once, with shot and second               |
 | `videotools talk EDIT LINES`               | Measures waits, pauses, speed and loudness of every spoken line                  |
 | `videotools takes TEXT TAKE ...`           | Ranks takes of a line; one with a wrong word is out                              |
 | `videotools lips SHEET SOUND BOX CLIP ...` | Finds the take whose lips are on the voice                                       |
@@ -127,6 +129,40 @@ the liveliest one first. It hears with the [macOS helper](#macos-helpers) `word-
 mouth's left, top, right and bottom as parts of the picture. For each take it says how well the open mouth follows the vowels
 (above 0.6 is good), by how many pictures it is late, and whether it moves before the first word or behind the last one. The
 sheet shows all takes under the voice, picture by picture.
+
+## Check a cut
+
+`videotools cut film.mp4 edit.json` runs every check of a finished cut in one go and names shot and second. The edit list says
+what is in the film, in order, and which sound lies where:
+
+```json
+{
+  "shots": [
+    ["question", 2.5, "ask.mp4"],
+    ["answer", 1.75, "lie.mp4"]
+  ],
+  "sounds": [
+    ["ada.wav", "question", 0.3, 0],
+    ["ben.wav", "answer", 0.1, -2]
+  ]
+}
+```
+
+A shot is its name, its seconds and its source; four sources in a list are a picture of four windows. A sound is a file, the
+shot it belongs to, the seconds into that shot and its gain in dB, then if needed the second to begin at and the length. Two
+more files beside it say what should be there:
+
+- `talk.json`, who says what: `{"ada.wav": ["Ada", "Did you make this?", "say"]}`, with `soft` instead of `say` for a whisper
+- `order.json`, what must be seen before what: `[["question", "answer"]]`
+
+| Mark      | What it means                                                                                 |
+| --------- | --------------------------------------------------------------------------------------------- |
+| `WRONG`   | Breaks a fixed rule: a flash, clipped sound, an effect before its cause, a place turned round |
+| `LOOK`    | A person decides: a long wait, a jump in the light, a frozen shot. It can be the joke         |
+| `MISSING` | Could not be checked, and why                                                                 |
+
+With `--old last.mp4 last.json`, whatever you accepted in the last cut is only counted, so that the list holds what is new. To
+see the conversation alone, with numbers for each line, use `videotools talk edit.json talk.json`.
 
 ## Before it goes out
 
