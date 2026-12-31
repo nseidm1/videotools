@@ -1,0 +1,29 @@
+# A story as a table: replace this example with your own. Then run: videotools story THIS_FILE
+#
+# because  ids of the earlier beats that make this one happen, or "start" for the first
+# needs    facts the viewer has to know by now
+# gives    facts the viewer learns here
+# heat     0 asleep, 1 calm, 3 upset, 5 explodes
+# marks    want     we see what the hero wants
+#          push     this is what makes the next one explode
+#          caught   the lie breaks in front of everybody; within four beats the hero "acts"
+#          plant    a small sign of a later "reveal"
+#          react    a face that takes the blow in
+#          echo:ID  repeats an earlier line on purpose
+#          last     the last picture, which gives something from the beginning a new meaning
+
+plot: Ben wants his sister to believe that he baked the cake himself, but the shop's label is still on it.
+hero: Ben
+want: his sister's praise
+obstacle: the label on the cake
+cast: Ben > Ada
+
+# id | who | say, do, sound, title | heat | words or act | because | needs | gives | marks
+box    | Ben | do    | 1 | Ben lifts a cake out of a shop's box and hides the box.  | start       |              | bought       | want
+label  | Ben | do    | 1 | The label sticks to the plate. He does not see it.       | box         | bought       | label        | plant
+ask    | Ada | say   | 1 | Did you make this yourself?                              | label       |              |              |
+lie    | Ben | say   | 1 | From scratch!                                            | ask         | bought       | lied         | push
+finds  | Ada | do    | 3 | She turns the plate round and reads the label out.       | lie label   | label lied   | caught       | reveal caught
+eats   | Ben | do    | 3 | He takes the label and eats it.                          | finds       | label caught |              | acts
+proud  | Ada | say   | 1 | Then I baked the bread.                                  | eats        | lied         | she_lies_too |
+end    | Ada | do    | 1 | She pulls the same shop's label off her bread.           | proud       | bought she_lies_too |       | last

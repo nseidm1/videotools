@@ -1,13 +1,14 @@
 <h1 align="center">videotools</h1>
 
 <p align="center">
-  See a video's timing without playing it: where it falls silent, where it drags, and what a stranger does not understand.
+  Find a video's faults without playing it: silences, drags, flashes, jumping light, and a story with a hole in it.
 </p>
 
 <p align="center">
   <a href="#install">Install</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#commands">Commands</a> ·
+  <a href="#before-you-film-the-story">Story</a> ·
   <a href="#blind-reviews">Blind reviews</a> ·
   <a href="#macos-helpers">macOS helpers</a>
 </p>
@@ -18,7 +19,7 @@ never look at it.
 
 `videotools` puts the timing on paper. It lays a video out as sheets, with the second, the loudness and the spoken words under
 every frame, so that a person or a language model can read the rhythm. Around that are a few small tools for the faults a
-machine can find by itself.
+machine can find by itself, from the table of the story to the finished file.
 
 ![A timeline sheet: a grid of frames, each with a loudness bar, its second and the words spoken there](assets/timeline.jpg)
 
@@ -59,8 +60,10 @@ Quiet for 1.5 of 5.0 s, 1 long silences
 | `videotools compare SHEET CLIP ...`  | Puts several clips on one sheet, a row each, to choose the best take             |
 | `videotools shrink VIDEO OUT --size` | Fits a video under a size in MiB with a two-pass encode, for a chat or a phone   |
 | `videotools review FOLDER`           | Asks isolated reviewers what is wrong with the timing or what they do not follow |
+| `videotools story TABLE`             | Checks a table of beats for missing reasons, set-ups and pay-offs                |
 
-`videotools COMMAND --help` lists the options.
+`videotools COMMAND --help` lists the options. The commands that look for faults exit with 1 when they find any, and with 2 when
+they could not run.
 
 To show the spoken words, pass their times as JSON. The [macOS helper](#macos-helpers) `word-times` writes this format, and most
 speech recognizers can be converted to it in a line or two:
@@ -76,6 +79,28 @@ speech recognizers can be converted to it in a line or two:
 ```bash
 videotools timeline film.mp4 sheets/ --words words.json
 ```
+
+## Before you film: the story
+
+The cheapest place to repair a scene is the page. `videotools story` reads a table with one beat per line. Each beat names the
+earlier beats that make it happen, what the viewer has to know by then, and what the viewer learns:
+
+```text
+# id | who | say, do, sound, title | heat | words or act | because | needs | gives | marks
+ask    | Ada | say   | 1 | Did you make this yourself?                    | label     |            |        |
+lie    | Ben | say   | 1 | From scratch!                                  | ask       | bought     | lied   | push
+finds  | Ada | do    | 3 | She turns the plate round and reads the label. | lie label | label lied | caught | reveal caught
+```
+
+```bash
+videotools story story.txt --new             # write a short example to replace with your own
+videotools story story.txt                   # what has no reason, no set-up, no pay-off?
+videotools story story.txt --script          # the bare script, to try on somebody who does not know it
+videotools story new.txt --old story.txt     # which beats lean on the ones you changed?
+```
+
+It finds what is missing: a beat that only comes after the one before, an outburst nobody provoked, a reveal without a sign
+before it, a greeting from somebody who has been talking all along. It cannot tell whether a reason is good or a line is funny.
 
 ## Blind reviews
 

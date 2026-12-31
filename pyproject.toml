@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "videotools"
-description = "See a video's timing without playing it"
+description = "Find a video's faults without playing it"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "Apache-2.0" }
@@ -24,4 +24,4 @@ packages = ["videotools"]
 version = { attr = "videotools.__version__" }
 
 [tool.setuptools.package-data]
-videotools = ["prompts/*.md"]
+videotools = ["prompts/*.md", "prompts/*.txt"]

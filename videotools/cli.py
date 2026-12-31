@@ -3,7 +3,16 @@
 import argparse
 import sys
 
-from videotools import __version__, compare, glitches, review, shrink, silence, timeline
+from videotools import (
+    __version__,
+    compare,
+    glitches,
+    review,
+    shrink,
+    silence,
+    story,
+    timeline,
+)
 from videotools.ffmpeg import MediaError
 
 QUIET = "silence is below this, in dB (-40)"
@@ -47,6 +56,20 @@ def _review(args):
     return 1 if all(result.problem for result in results) else 0
 
 
+def _story(args):
+    if args.new:
+        story.start(args.table)
+        print(args.table)
+        return 0
+    if args.script:
+        with open(args.table, encoding="utf-8") as file:
+            print(story.script(story.parse(file.read(), args.table)[1]))
+        return 0
+    text, wrong = story.report(args.table, args.old)
+    print(text)
+    return 1 if wrong else 0
+
+
 def _positive(kind):
     def parse(text):
         value = kind(text)
@@ -59,7 +82,7 @@ def _positive(kind):
 
 def parser():
     """Build the argument parser."""
-    top = argparse.ArgumentParser(prog="videotools", description="Review a video's timing.")
+    top = argparse.ArgumentParser(prog="videotools", description="Review a video and its story.")
     top.add_argument("--version", action="version", version=__version__)
     commands = top.add_subparsers(dest="command", required=True, metavar="command")
 
@@ -101,6 +124,13 @@ def parser():
     one.add_argument("--count", type=_positive(int), default=3, help="number of reviewers (3)")
     one.add_argument("--model", default="haiku")
     one.add_argument("--leak", action="append", default=[], help="a word no reviewer may have seen")
+
+    one = add("story", _story, "check a table of beats for missing reasons")
+    one.add_argument("table")
+    how = one.add_mutually_exclusive_group()
+    how.add_argument("--new", action="store_true", help="write an example table to fill in")
+    how.add_argument("--script", action="store_true", help="print the bare script")
+    how.add_argument("--old", help="an earlier table, to see which beats a change touches")
     return top
 
 

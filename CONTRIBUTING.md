@@ -18,7 +18,7 @@ The tests need ffmpeg. They make their own clips, so there is no test data to do
 | Path                  | What it holds                                                      |
 | --------------------- | ------------------------------------------------------------------ |
 | `videotools/`         | The Python package: one module per command, and `cli.py` over them |
-| `videotools/prompts/` | The questions the reviewers are asked                              |
+| `videotools/prompts/` | The questions the reviewers are asked, and the example story       |
 | `macos/`              | Swift helpers and the script that builds them                      |
 | `docs/`               | How to review a video, and what we learned about human timing      |
 | `tests/`              | Checks with faults put in at a known second                        |
