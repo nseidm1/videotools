@@ -129,8 +129,7 @@ the liveliest one first. It hears with the [macOS helper](#macos-helpers) `word-
 wrong hand or a face that melts is found. `--at 3-4x5` shows five moments between two seconds, `--frames 40-49` ten frames in
 a row, and `--crop 0.4,0.2,0.6,0.4` only a part, such as the eyes. It also puts pictures side by side.
 
-`videotools lips sheet.png voice.wav 0.4,0.5,0.6,0.7 take-*.mp4` compares a mouth with the voice. The four numbers are the
-mouth's left, top, right and bottom as parts of the picture. For each take it says how well the open mouth follows the vowels
+`videotools lips sheet.png voice.wav 0.4,0.5,0.6,0.7 take-*.mp4` compares a mouth with the voice. The four numbers are the mouth's left, top, right and bottom in the first picture, as parts of it. The box follows the face from there, also when it turns away or leans in. For each take it says how well the open mouth follows the vowels
 (above 0.6 is good), by how many pictures it is late, and whether it moves before the first word or behind the last one. The
 sheet shows all takes under the voice, picture by picture.
 

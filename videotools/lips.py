@@ -12,6 +12,8 @@ WIDTH = 72  # pixels of one mouth on the sheet
 ROW = 20  # pictures in one row of the sheet
 BEFORE, AFTER = 6, 10  # pictures shown around the voice
 BAR = 26
+SMALL = 240  # width of the picture in which a face is followed
+SIZES = (0.88, 1.0, 1.13, 1.27)  # a face that leans in grows
 
 
 class Voice(NamedTuple):
@@ -88,9 +90,89 @@ def _follow(vowels, opened, first, last):
     return follows, late
 
 
+def _scaled(picture, size):
+    high, wide = (max(4, round(n * size)) for n in picture.shape)
+    rows = (np.arange(high) * picture.shape[0] / high).astype(int)
+    return picture[rows][:, (np.arange(wide) * picture.shape[1] / wide).astype(int)]
+
+
+def _likeness(picture, part):
+    """How much every place of the picture looks like the part, from -1 to 1, by its corner."""
+    part = part - part.mean()
+    shape = tuple(n - m + 1 for n, m in zip(picture.shape, part.shape))
+    found = np.fft.irfft2(
+        np.fft.rfft2(picture) * np.conj(np.fft.rfft2(part, picture.shape)), picture.shape
+    )[: shape[0], : shape[1]]
+
+    def total(values):
+        sums = np.pad(values.cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+        high, wide = part.shape
+        return sums[high:, wide:] - sums[:-high, wide:] - sums[high:, :-wide] + sums[:-high, :-wide]
+
+    spread = np.maximum(total(picture**2) - total(picture) ** 2 / part.size, 1)
+    return found / np.sqrt(spread * (part**2).sum())
+
+
+def track(path, box):
+    """The box of the mouth in every picture, as (n, 4) parts of 1.
+
+    `box` is right for the first picture. The nose and eyes above it are looked for in
+    all others, because a mouth changes its shape and they hardly do.
+    """
+    wide, high = ffmpeg.video_info(path)[:2]
+    tall = round(SMALL * high / wide)
+    pictures = ffmpeg.frames(path, SMALL, tall, fps=FPS, gray=True).astype(float)
+    if not len(pictures):
+        raise ffmpeg.MediaError(f"{path} has no frames.")
+    left, top, right, bottom = np.array(box) * (SMALL, tall, SMALL, tall)
+    across, down = right - left, bottom - top
+    x0, x1 = int(max(0, left - 0.35 * across)), int(min(SMALL, right + 0.35 * across))
+    y0, y1 = int(max(0, top - 1.6 * down)), int(min(tall, top + 0.1 * down))
+    part = pictures[0, y0:y1, x0:x1]
+    still = np.tile(np.array(box, float), (len(pictures), 1))
+    if min(part.shape) < 8 or part.std() < 4:
+        return still
+    parts = [(size, _scaled(part, size)) for size in SIZES]
+    parts = [(size, one) for size, one in parts if one.shape[0] < tall and one.shape[1] < SMALL]
+    boxes = []
+    x, y, size = float(x0), float(y0), 1.0
+    for picture in pictures:
+        best = (0.45, x, y, size)  # less than this is not the same face: stay
+        for each, one in parts:
+            like = _likeness(picture, one)
+            # A face is near its last place. It is still looked for everywhere, so that one
+            # that was hidden or turned away is found again.
+            middle = (y1 - y0) * (size - each) / 2, (x1 - x0) * (size - each) / 2
+            rows, columns = np.ogrid[: like.shape[0], : like.shape[1]]
+            like = like - np.hypot(rows - y - middle[0], columns - x - middle[1]) / SMALL * 0.6
+            row, column = np.unravel_index(like.argmax(), like.shape)
+            best = max(best, (float(like[row, column]), float(column), float(row), each))
+        _, x, y, size = best
+        corner = np.array([x + (left - x0) * size, y + (top - y0) * size])
+        boxes.append([*corner, *(corner + np.array([across, down]) * size)])
+    return np.array(boxes) / (SMALL, tall, SMALL, tall)
+
+
+def _cut_out(path, boxes, width, height):
+    """The part of every picture that lies in its box, all in the same size."""
+    wide, high = ffmpeg.video_info(path)[:2]
+    full = min(960, round(width / (boxes[0][2] - boxes[0][0])))
+    pictures = ffmpeg.frames(path, full, round(full * high / wide), fps=FPS)
+    found = []
+    for picture, (left, top, right, bottom) in zip(pictures, boxes):
+        rows = (top + (bottom - top) * (np.arange(height) + 0.5) / height) * picture.shape[0]
+        columns = (left + (right - left) * (np.arange(width) + 0.5) / width) * picture.shape[1]
+        rows = rows.astype(int).clip(0, picture.shape[0] - 1)
+        found.append(picture[rows][:, columns.astype(int).clip(0, picture.shape[1] - 1)])
+    return np.stack(found)
+
+
 def measure(path, voice, box, height):
-    """Compare the mouth in `box` (left, top, right, bottom as parts of 1) with the voice."""
-    pictures = ffmpeg.frames(path, WIDTH * 2, height * 2, fps=FPS, box=box)
+    """Compare the mouth in `box` (left, top, right, bottom as parts of 1) with the voice.
+
+    The box belongs to the first picture and follows the face from there.
+    """
+    pictures = _cut_out(path, track(path, box), WIDTH * 2, height * 2)
     opened = _opened(pictures, voice)
     first, last = voice.first, voice.last
     follows, late = _follow(voice.vowels, opened, first, last)
