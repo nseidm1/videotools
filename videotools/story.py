@@ -77,6 +77,11 @@ def _words(text):
     return {word for word in re.findall(r"[a-z']+", text.lower()) if word not in FILLER}
 
 
+def _cast(head):
+    """The names of the cast, from the weakest to the most powerful."""
+    return [name.strip() for name in head.get("cast", "").split(">") if name.strip()]
+
+
 def _check_causes(beats):
     place = {beat.id: i for i, beat in enumerate(beats)}
     for i, beat in enumerate(beats):
@@ -173,7 +178,7 @@ def _check_shape(head, beats):
             yield Finding(
                 True, "caught", beats[i].id, "the hero does nothing about it in the next four beats"
             )
-    for name in filter(None, map(str.strip, head.get("cast", "").split(">"))):
+    for name in _cast(head):
         if not any(beat.who == name or beat.who.startswith(f"{name}'") for beat in beats):
             yield Finding(False, "cast", "-", f"{name} is in the cast and does nothing")
     last = beats[-1]
@@ -182,6 +187,25 @@ def _check_shape(head, beats):
         yield Finding(True, "end", last.id, 'the last beat is not marked "last"')
     elif not early & set(last.needs):
         yield Finding(True, "end", last.id, "the end pays off nothing from the first part")
+
+
+def _check_joke(head, beats):
+    """A running joke has to reach three people, everybody in the cast, and the last one last."""
+    reached = [beat.marks["joke"] for beat in beats if beat.marks.get("joke")]
+    if not reached:
+        if head.get("joke"):
+            yield Finding(False, "joke", "-", "the running joke reaches nobody")
+        return
+    if len(set(reached)) < 3:
+        text = f"the running joke reaches {len(set(reached))} people, three make a row"
+        yield Finding(False, "joke", "-", text)
+    cast = _cast(head)
+    for name in cast:
+        if name not in reached:
+            yield Finding(False, "joke", "-", f"the running joke never reaches {name}")
+    if cast and cast[-1] in reached and reached[-1] != cast[-1]:
+        text = f"the running joke ends with {reached[-1]} and not with {cast[-1]}"
+        yield Finding(False, "joke", "-", text)
 
 
 def check(head, beats):
@@ -195,6 +219,7 @@ def check(head, beats):
         *_check_knowledge(beats),
         *_check_lines(beats),
         *_check_shape(head, beats),
+        *_check_joke(head, beats),
     ]
     return sorted(found, key=lambda finding: not finding.wrong)
 

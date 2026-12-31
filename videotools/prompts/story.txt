@@ -9,6 +9,7 @@
 #          caught   the lie breaks in front of everybody; within four beats the hero "acts"
 #          plant    a small sign of a later "reveal"
 #          react    a face that takes the blow in
+#          joke:PERSON  a running joke reaches this person; it ends with the last of the cast
 #          echo:ID  repeats an earlier line on purpose
 #          last     the last picture, which gives something from the beginning a new meaning
 

@@ -3,8 +3,10 @@
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
-from videotools import cli, story
+from videotools import cli, review, story
 
 EXAMPLE = story.TEMPLATE.read_text(encoding="utf-8")
 
@@ -73,6 +75,44 @@ class Rules(unittest.TestCase):
         outburst = change("finds", kind="say", heat="5")
         self.assertNotIn("trigger", rules(outburst))
         self.assertIn("trigger", rules(outburst.replace("| push", "|")))
+
+
+class Joke(unittest.TestCase):
+    HEAD = {"cast": "Ben > Ada > Tom", "joke": "Nobody listens"}
+
+    def found(self, *people, head=HEAD):
+        beats = [SimpleNamespace(marks={"joke": person}) for person in people]
+        return [finding.text for finding in story._check_joke(head, beats)]
+
+    def test_a_joke_that_ends_with_the_most_powerful_is_right(self):
+        self.assertEqual(self.found("Ben", "Ada", "Tom"), [])
+        self.assertEqual(self.found(head={}), [])
+
+    def test_a_joke_that_does_not_grow_is_found(self):
+        self.assertIn("the running joke reaches nobody", self.found())
+        self.assertIn("the running joke never reaches Tom", self.found("Ben", "Ada"))
+        self.assertIn(
+            "the running joke reaches 2 people, three make a row", self.found("Ben", "Ada")
+        )
+        text = "the running joke ends with Ben and not with Tom"
+        self.assertEqual(self.found("Ada", "Tom", "Ben"), [text])
+
+
+class Readers(unittest.TestCase):
+    def test_the_readers_get_the_script_and_no_tools(self):
+        done = SimpleNamespace(returncode=0, stdout="A fine story.", stderr="")
+        with mock.patch("videotools.review.subprocess.run", return_value=done) as run:
+            answers = review.read("1. BEN: Hello.", 2)
+        self.assertEqual([answer.text for answer in answers], ["A fine story."] * 2)
+        self.assertEqual([answer.problem for answer in answers], ["", ""])
+        command = run.call_args.args[0]
+        self.assertEqual(command[command.index("--tools") + 1], "")
+        self.assertIn("1. BEN: Hello.", run.call_args.kwargs["input"])
+
+    def test_no_answer_is_a_problem(self):
+        done = SimpleNamespace(returncode=0, stdout=" ", stderr="")
+        with mock.patch("videotools.review.subprocess.run", return_value=done):
+            self.assertEqual(review.read("x", 1)[0].problem, "it gave no answer")
 
 
 class Table(unittest.TestCase):

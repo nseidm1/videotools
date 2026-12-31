@@ -53,7 +53,10 @@ def _shrink(args):
 
 
 def _review(args):
-    results = review.ask(args.folder, args.kind, args.count, args.model, args.leak)
+    return _answers(review.ask(args.folder, args.kind, args.count, args.model, args.leak))
+
+
+def _answers(results):
     for number, result in enumerate(results, 1):
         state = f"NOT USABLE, {result.problem}" if result.problem else "usable"
         print(f"## Reviewer {number} ({state})\n\n{result.text}\n")
@@ -83,9 +86,12 @@ def _story(args):
         story.start(args.table)
         print(args.table)
         return 0
-    if args.script:
+    if args.script or args.read:
         with open(args.table, encoding="utf-8") as file:
-            print(story.script(story.parse(file.read(), args.table)[1]))
+            script = story.script(story.parse(file.read(), args.table)[1])
+        if args.read:
+            return _answers(review.read(script, args.read, args.model))
+        print(script)
         return 0
     text, wrong = story.report(args.table, args.old)
     print(text)
@@ -165,7 +171,9 @@ def parser():
     how = one.add_mutually_exclusive_group()
     how.add_argument("--new", action="store_true", help="write an example table to fill in")
     how.add_argument("--script", action="store_true", help="print the bare script")
+    how.add_argument("--read", type=_positive(int), metavar="N", help="ask N fresh readers")
     how.add_argument("--old", help="an earlier table, to see which beats a change touches")
+    one.add_argument("--model", default="haiku", help="the model of the readers (haiku)")
     return top
 
 

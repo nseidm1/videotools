@@ -65,29 +65,50 @@ def judge(answer, seen, opened, files, leaks):
     return "" if answer else "it gave no answer"
 
 
+def _run(prompt, model, *options, folder):
+    """Start one Claude Code process that knows nothing but its folder."""
+    command = ["claude", "-p", "--model", model, "--setting-sources", "", "--strict-mcp-config"]
+    command += ["--no-session-persistence"]
+    command += ["--system-prompt", "You are an attentive, plain-spoken viewer.", *options]
+    try:
+        done = subprocess.run(
+            command, input=prompt, capture_output=True, text=True, cwd=folder, timeout=900
+        )
+    except FileNotFoundError:
+        return "", "the claude command was not found"
+    except subprocess.TimeoutExpired:
+        return "", "it took longer than 15 minutes"
+    failed = f"claude stopped with an error: {done.stderr.strip()[-200:]}"
+    return done.stdout, failed if done.returncode else ""
+
+
 def _ask(folder, files, kind, model, leaks):
     names = ", ".join(files)
     prompt = (PROMPTS / f"{kind}.md").read_text(encoding="utf-8")
     prompt += f"\nThe files are in your working folder: {names}. Open every one before you answer."
-    command = ["claude", "-p", "--model", model, "--setting-sources", "", "--strict-mcp-config"]
-    command += ["--tools", "Read", "--allowedTools", "Read", "--no-session-persistence"]
-    command += ["--system-prompt", "You are an attentive, plain-spoken viewer."]
-    command += ["--output-format", "stream-json", "--verbose"]
+    options = ["--tools", "Read", "--allowedTools", "Read"]
+    options += ["--output-format", "stream-json", "--verbose"]
     with tempfile.TemporaryDirectory(prefix="review-") as empty:
         for name in files:
             shutil.copy(Path(folder) / name, empty)
-        try:
-            done = subprocess.run(
-                command, input=prompt, capture_output=True, text=True, cwd=empty, timeout=900
-            )
-        except FileNotFoundError:
-            return Review("", "the claude command was not found")
-        except subprocess.TimeoutExpired:
-            return Review("", "it took longer than 15 minutes")
-    answer, seen, opened = read_transcript(done.stdout.splitlines())
-    if done.returncode:
-        return Review(answer, f"claude stopped with an error: {done.stderr.strip()[-200:]}")
+        output, failed = _run(prompt, model, *options, folder=empty)
+    answer, seen, opened = read_transcript(output.splitlines())
+    if failed:
+        return Review(answer, failed)
     return Review(answer, judge(answer, seen, opened, files, leaks))
+
+
+def _read(script, model):
+    prompt = (PROMPTS / "script.md").read_text(encoding="utf-8") + f"\n{script}\n"
+    with tempfile.TemporaryDirectory(prefix="review-") as empty:
+        answer, failed = _run(prompt, model, "--tools", "", folder=empty)
+    return Review(answer.strip(), failed or ("" if answer.strip() else "it gave no answer"))
+
+
+def read(script, count=3, model="haiku"):
+    """Let `count` readers who know nothing about it read a bare script side by side."""
+    with ThreadPoolExecutor(min(count, 6)) as pool:
+        return list(pool.map(lambda _: _read(script, model), range(count)))
 
 
 def ask(folder, kind="timing", count=3, model="haiku", leaks=()):

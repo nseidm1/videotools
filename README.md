@@ -101,10 +101,17 @@ videotools story story.txt --new             # write a short example to replace 
 videotools story story.txt                   # what has no reason, no set-up, no pay-off?
 videotools story story.txt --script          # the bare script, to try on somebody who does not know it
 videotools story new.txt --old story.txt     # which beats lean on the ones you changed?
+videotools story story.txt --read 3          # three fresh readers: why does each person say that now?
 ```
 
 It finds what is missing: a beat that only comes after the one before, an outburst nobody provoked, a reveal without a sign
 before it, a greeting from somebody who has been talking all along. It cannot tell whether a reason is good or a line is funny.
+
+A running joke has rules of its own. Name it at the top of the table with `joke:`, and mark each beat with the person it
+reaches, `joke:Ada`. It has to reach three people, everybody in the cast, and the most powerful one last.
+
+The readers of `--read` are the isolated reviewers from [below](#blind-reviews), with only the bare script in front of them. A
+line for which they find no reason needs one on the page.
 
 ## Before it goes out
 
