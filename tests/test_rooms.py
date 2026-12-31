@@ -1,6 +1,7 @@
 """Two made-up places with somebody moving in front of them, and shots in another light."""
 
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,6 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from videotools import cli, ffmpeg, rooms
+from videotools.shots import load
 
 FPS = 24
 LENGTH = 10
@@ -35,7 +37,7 @@ class Places(unittest.TestCase):
     def judge(self, **shots):
         listed = [(name, LENGTH / FPS, False) for name in shots]
         found = rooms.views(np.concatenate(list(shots.values())), listed, FPS)
-        return rooms.judge(found)[1]
+        return rooms.describe(rooms.judge(found))[1]
 
     def test_the_same_light_everywhere_is_fine(self):
         shots = {f"a{i}": self.shot(self.one) for i in range(4)}
@@ -63,6 +65,15 @@ class Places(unittest.TestCase):
         a, b, c = (self.shot(self.one) for _ in range(3))
         hard = self.shot(self.one, contrast=1.3)
         self.assertIn("hard", self.judge(a=a, b=b, hard=hard, c=c))
+
+    def test_the_repair_brings_the_light_back(self):
+        listed = [(name, LENGTH / FPS, False) for name in "ab"]
+        frames = np.concatenate([self.shot(self.one), self.shot(self.one, light=8)])
+        a, b = rooms.views(frames, listed, FPS)
+        filter_ = rooms.repair(a, b)
+        self.assertTrue(filter_.startswith("format=gbrp,lutrgb=r='clip(val*"))
+        slope, offset = re.search(r"r='clip\(val\*([\d.]+)([+-][\d.]+)", filter_).groups()
+        self.assertAlmostEqual(128 * float(slope) + float(offset), 120, delta=1.5)
 
     def test_a_grid_gives_four_windows(self):
         found = rooms.views(self.shot(self.one), [("all", LENGTH / FPS, True)], FPS)
@@ -92,9 +103,17 @@ class Command(unittest.TestCase):
     def test_finds_the_brighter_second(self):
         shots = [{"name": name, "seconds": 1} for name in ("a", "b", "bright", "c")]
         self.assertEqual(self.run_with(shots), 1)
-        text, found = rooms.report(self.video, rooms.load_shots(self.shots))
+        text, found = rooms.report(self.video, load(self.shots))
         self.assertIn("JUMP after b", text)
         self.assertEqual(found, 2)
+
+    def test_writes_a_sheet(self):
+        self.shots.write_text(json.dumps([{"name": n, "seconds": 1} for n in "abcd"]))
+        sheet = self.video.with_name("sheet.png")
+        command = ["rooms", str(self.video), str(self.shots), "--sheet", str(sheet)]
+        self.assertEqual(cli.main(command), 1)
+        width, height = ffmpeg.video_info(sheet)[:2]
+        self.assertEqual((width, height), (rooms.WIDTH * 4, rooms.HEIGHT))
 
     def test_shots_that_do_not_fit_the_video_are_an_error(self):
         self.assertEqual(self.run_with([{"name": "a", "seconds": 9}]), 2)

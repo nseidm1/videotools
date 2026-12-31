@@ -110,7 +110,7 @@ before it, a greeting from somebody who has been talking all along. It cannot te
 
 `videotools delivery film.mp4` looks at the encoded file, the one a viewer gets. Its limit for flashes is that of
 [WCAG 2.3.1](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html), three in one second. It is a
-first check, not a certified test for photosensitive epilepsy.
+first check, not a certified test for photosensitive epilepsy. With `--shots shots.json` it also names the shot a fault is in.
 
 `videotools rooms film.mp4 shots.json` needs to know where the shots are. Give their lengths in the order of the film; `grid`
 marks a picture of four windows:
@@ -123,7 +123,11 @@ marks a picture of four windows:
 ]
 ```
 
-It finds by itself which shots show the same place, and measures only what stands still in them, so the people do not count.
+An edit list that keeps its shots as `{"shots": [["kitchen", 2.5, SOURCE], ...]}` works as well.
+
+It finds by itself which shots show the same place, and measures only what stands still in them, so the people do not count. For
+a shot that differs it prints the ffmpeg filter that repairs it, and `--sheet places.png` puts the shots of each place side by
+side.
 
 ## Blind reviews
 

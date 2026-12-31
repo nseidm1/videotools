@@ -4,7 +4,6 @@ Only the parts of a shot that stand still are measured, so the people in it do n
 shots show the same place from the same position is found from the small details of the walls.
 """
 
-import json
 from typing import NamedTuple, Optional
 
 import numpy as np
@@ -39,9 +38,14 @@ class Change(NamedTuple):
     contrast: float
 
     @property
+    def size(self):
+        """The larger of the differences in light and colour, in levels."""
+        return max(abs(self.light), self.tint)
+
+    @property
     def visible(self):
         """Whether a viewer can see the difference in light or colour."""
-        return max(abs(self.light), self.tint) >= LIMIT
+        return self.size >= LIMIT
 
     @property
     def harder(self):
@@ -49,14 +53,23 @@ class Change(NamedTuple):
         return abs(np.log(self.contrast)) >= CONTRAST
 
 
-def load_shots(path):
-    """Read `[{"name": text, "seconds": number, "grid": true}]`; `grid` means four windows."""
-    with open(path, encoding="utf-8") as file:
-        shots = json.load(file)
-    try:
-        return [(str(s["name"]), float(s["seconds"]), bool(s.get("grid"))) for s in shots]
-    except (AttributeError, KeyError, TypeError):
-        raise ValueError(f'{path} is not a list of {{"name": text, "seconds": number}}.') from None
+class Row(NamedTuple):
+    """A view, how it differs from the one before it, and from the usual state of its place."""
+
+    view: View
+    before: Optional[View]
+    step: Optional[Change]
+    change: Optional[Change]
+
+    @property
+    def jumps(self):
+        """Whether the light jumps between the view before and this one."""
+        return bool(self.step and self.step.visible)
+
+    @property
+    def unlike(self):
+        """Whether this view differs from the rest of its place."""
+        return bool(self.change and (self.change.visible or self.change.harder))
 
 
 def _blur(picture, radius):
@@ -122,21 +135,45 @@ def _match(one, other):
     return best
 
 
-def compare(one, other) -> Optional[Change]:
-    """How `other` differs from `one`, or None when they do not show the same place."""
+def _walls(one, other, least):
+    """The same points of the background in both views, or None for two places."""
     likeness, shared, shift = _match(one, other)
-    if likeness < ALIKE:
+    if likeness < least:
         return None
     a = _blur(one.picture, 2)[shared]
     b = np.roll(_blur(other.picture, 2), shift, (0, 1))[shared]
     lighter = (b - a).mean(-1)
     usual = np.abs(lighter - np.median(lighter)) < 25  # a new thing on the wall is no light
-    a, b = a[usual], b[usual]
+    return a[usual], b[usual]
+
+
+def compare(one, other, least=ALIKE) -> Optional[Change]:
+    """How `other` differs from `one`, or None when they do not show the same place."""
+    walls = _walls(one, other, least)
+    if walls is None:
+        return None
+    a, b = walls
     colour = np.median(b - a, 0)
     light = float(colour @ [0.299, 0.587, 0.114])
     spread = [np.subtract(*np.percentile(part.mean(-1), [90, 10])) for part in (a, b)]
     contrast = max(float(spread[1]), 1.0) / max(float(spread[0]), 1.0)
     return Change(light, float(np.abs(colour - light).max()), contrast)
+
+
+def repair(one, other):
+    """The ffmpeg filter that gives the background of `other` the light and colour of `one`.
+
+    It changes the people as well. Up to about 6 levels skin stays natural; beyond that, correct
+    only the wall behind them.
+    """
+    a, b = _walls(one, other, ALIKE)
+    steps = range(5, 96, 5)
+    lines = []
+    for index, name in enumerate("rgb"):
+        now, goal = (np.percentile(part[:, index], steps) for part in (b, a))
+        slope, offset = np.polyfit(now, goal, 1)
+        lines.append(f"{name}='clip(val*{slope:.3f}{offset:+.1f},0,255)'")
+    return "format=gbrp,lutrgb=" + ":".join(lines)
 
 
 def group(found):
@@ -168,43 +205,65 @@ def _usual(place):
     return min(place, key=far)
 
 
+def judge(found):
+    """For every place its usual view, and a row for each of its views in order."""
+    for place in group(found):
+        usual = _usual(place)
+        rows = []
+        for before, item in zip([None, *place], place):
+            step = compare(before, item) if before else None
+            rows.append(Row(item, before, step, None if item is usual else compare(usual, item)))
+        yield usual, rows
+
+
 def _describe(change):
     return f"light {change.light:+5.1f}  tint {change.tint:4.1f}  contrast x{change.contrast:.2f}"
 
 
-def judge(found):
+def describe(judged):
     """A readable list of the places and the names of the views to look at."""
     lines, odd = [], []
-    for number, place in enumerate(group(found), 1):
-        usual = _usual(place)
-        lines.append(f"Place {number}, {len(place)} views, measured against {usual.name}")
-        for before, item in zip([None, *place], place):
-            step = compare(before, item) if before else None
-            change = compare(usual, item) if item is not usual else None
-            marks = []
-            if step and step.visible:
-                marks.append(f"JUMP after {before.name}")
-            if change and (change.visible or change.harder):
-                marks.append("UNLIKE THE REST")
+    for number, (usual, rows) in enumerate(judged, 1):
+        lines.append(f"Place {number}, {len(rows)} views, measured against {usual.name}")
+        for row in rows:
+            marks = [f"JUMP after {row.before.name}"] if row.jumps else []
+            marks += ["UNLIKE THE REST"] if row.unlike else []
             if marks:
-                odd.append(item.name)
-            text = (
-                _describe(change)
-                if change
-                else "the usual state"
-                if item is usual
-                else "no comparison"
-            )
-            lines.append(f"{item.start:7.2f}  {item.name:14} {text}  {', '.join(marks)}".rstrip())
+                odd.append(row.view.name)
+            text = "the usual state" if row.view is usual else "no comparison"
+            text = _describe(row.change) if row.change else text
+            name = f"{row.view.start:7.2f}  {row.view.name:14}"
+            lines.append(f"{name} {text}  {', '.join(marks)}".rstrip())
+            if row.unlike:
+                lines.append(f"{'':9}repair: {repair(usual, row.view)}")
     return "\n".join(lines), odd
 
 
-def report(path, shots):
+def write_sheet(target, judged, columns=6):
+    """Write the views of each place side by side. What moves, and is not measured, is dark."""
+    places = [found for usual, found in judged if not usual.window]
+    columns = min(columns, max(map(len, places), default=0))
+    rows = []
+    for views_ in places:
+        for first in range(0, len(views_), columns):
+            row = np.zeros((HEIGHT, WIDTH * columns, 3), np.uint8)
+            for i, (item, *_) in enumerate(views_[first : first + columns]):
+                shade = np.where(item.still, 1, 0.55)[..., None]
+                row[:, i * WIDTH : (i + 1) * WIDTH] = item.picture * shade
+            rows.append(row)
+    if not rows:
+        raise ValueError("No place is seen twice, so there is nothing to compare on a sheet.")
+    ffmpeg.write_image(target, np.concatenate(rows))
+
+
+def report(path, listed, sheet=None):
     """Compare all shots of a finished video, and count the views to look at."""
     frames = ffmpeg.frames(path, WIDTH, HEIGHT)
     fps = ffmpeg.video_info(path)[2]
-    length = sum(seconds for _, seconds, _ in shots)
-    if abs(length - len(frames) / fps) > 0.5:
-        raise ValueError(f"The shots last {length:.2f} s, the video {len(frames) / fps:.2f} s.")
-    text, odd = judge(views(frames, shots, fps))
+    if abs(listed.length - len(frames) / fps) > 0.5:
+        raise ValueError(f"The shots last {listed.length:.2f} s, not {len(frames) / fps:.2f} s.")
+    judged = list(judge(views(frames, listed, fps)))
+    if sheet:
+        write_sheet(sheet, judged)
+    text, odd = describe(judged)
     return "\n".join(filter(None, [text, f"{len(odd)} views to look at"])), len(odd)

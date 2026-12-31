@@ -70,8 +70,20 @@ def _runs(flags, shortest):
     return [(int(a), int(b)) for a, b in edges if b - a >= shortest]
 
 
-def check_picture(frames, times):
-    """Flashes, black ends, dark stretches and gaps between the frames."""
+def _nowhere(_second):
+    return ""
+
+
+def _when(second, at):
+    shot = at(second)
+    return f"{second:.2f} s" + (f" [{shot}]" if shot else "")
+
+
+def check_picture(frames, times, at=_nowhere):
+    """Flashes, black ends, dark stretches and gaps between the frames.
+
+    `at` gives the name of the shot that is seen at a second.
+    """
     if len(frames) < 2 or len(times) < 2:
         return Result(["fewer than two frames"], [])
     faults, notes = [], []
@@ -79,7 +91,8 @@ def check_picture(frames, times):
     light = luminance(frames)
     flashes = count_flashes(light, fps)
     worst = int(flashes.argmax())
-    text = f"{flashes[worst]:.1f} flashes in the second from {worst / fps:.2f} s (limit {FLASHES})"
+    text = f"{flashes[worst]:.1f} flashes in the second from {_when(worst / fps, at)}"
+    text += f" (limit {FLASHES})"
     (faults if flashes[worst] > FLASHES else notes).append(text)
 
     level = light.mean((1, 2))
@@ -87,11 +100,11 @@ def check_picture(frames, times):
         f"the {name} frame is black" for name, i in (("first", 0), ("last", -1)) if level[i] < 0.004
     ]
     for a, b in _runs(level < 0.012, fps / 2):
-        notes.append(f"hardly anything to see for {(b - a) / fps:.2f} s at {a / fps:.2f} s")
+        notes.append(f"hardly anything to see for {(b - a) / fps:.2f} s at {_when(a / fps, at)}")
 
     gaps = np.flatnonzero(np.abs(np.diff(times) - 1 / fps) > 0.3 / fps)
     if len(gaps):
-        faults.append(f"{len(gaps)} gaps between frames, the first at {times[gaps[0]]:.3f} s")
+        faults.append(f"{len(gaps)} gaps between frames, the first at {_when(times[gaps[0]], at)}")
     if len(times) != len(frames):
         faults.append(f"{len(times)} frames in the file, but {len(frames)} can be decoded")
     return Result(faults, notes)
@@ -111,7 +124,7 @@ def find_clicks(samples):
     return [float(i) * size / RATE for i in np.flatnonzero(sharp)]
 
 
-def check_sound(samples, length):
+def check_sound(samples, length, at=_nowhere):
     """Clicks, clipping, an offset, dead silence and a length other than the picture's.
 
     `samples` has the shape (n, channels), `length` is that of the picture in seconds.
@@ -131,23 +144,29 @@ def check_sound(samples, length):
         faults.append(f"the sound sits off the middle by {offset:.4f}")
     mono = samples.mean(1)
     if clicks := find_clicks(mono):
-        faults.append("clicks at " + ", ".join(f"{t:.2f} s" for t in clicks[:8]))
+        faults.append("clicks at " + ", ".join(_when(t, at) for t in clicks[:8]))
     size = RATE // 10
     blocks = mono[: len(mono) // size * size].reshape(-1, size)
     for a, b in _runs(np.sqrt((blocks**2).mean(1)) < 1e-5, 5):
-        notes.append(f"dead silence for {(b - a) / 10:.1f} s at {a / 10:.1f} s")
+        notes.append(f"dead silence for {(b - a) / 10:.1f} s at {_when(a / 10, at)}")
     return Result(faults, notes)
 
 
-def report(path):
-    """A readable list of faults and notes, and how many faults there are."""
+def check(path, at=_nowhere):
+    """All faults and notes of a file, how many frames it has and how long they last."""
     frames = ffmpeg.frames(path, WIDTH, HEIGHT)
     times = ffmpeg.frame_times(path)
-    picture = check_picture(frames, times)
+    picture = check_picture(frames, times, at)
     length = len(frames) * float(np.median(np.diff(times))) if len(times) > 1 else 0.0
-    sound = check_sound(ffmpeg.sound(path, RATE, channels=2), length)
-    faults = picture.faults + sound.faults
+    sound = check_sound(ffmpeg.sound(path, RATE, channels=2), length, at)
+    result = Result(picture.faults + sound.faults, picture.notes + sound.notes)
+    return result, len(frames), length
+
+
+def report(path, at=_nowhere):
+    """A readable list of faults and notes, and how many faults there are."""
+    (faults, notes), count, length = check(path, at)
     lines = [f"FAULT  {text}" for text in faults]
-    lines += [f"note   {text}" for text in picture.notes + sound.notes]
-    lines.append(f"{len(frames)} frames, {length:.2f} s, {len(faults)} faults")
+    lines += [f"note   {text}" for text in notes]
+    lines.append(f"{count} frames, {length:.2f} s, {len(faults)} faults")
     return "\n".join(lines), len(faults)

@@ -51,7 +51,7 @@ class Picture(unittest.TestCase):
 
     def test_finds_a_gap_between_frames(self):
         self.times[40:] += 0.1
-        self.assertIn("1 gaps between frames, the first at 1.625 s", self.faults())
+        self.assertIn("1 gaps between frames, the first at 1.62 s", self.faults())
 
 
 class Sound(unittest.TestCase):
@@ -84,7 +84,7 @@ class Sound(unittest.TestCase):
     def test_dead_silence_is_a_note(self):
         self.samples[delivery.RATE : 2 * delivery.RATE] = 0
         notes = delivery.check_sound(self.samples, 4.0).notes
-        self.assertIn("dead silence for 1.0 s at 1.0 s", notes)
+        self.assertIn("dead silence for 1.0 s at 1.00 s", notes)
 
     def test_a_file_without_sound_is_no_fault(self):
         self.assertEqual(delivery.check_sound(np.zeros((0, 2)), 4.0).faults, [])

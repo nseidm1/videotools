@@ -10,6 +10,7 @@ from videotools import (
     glitches,
     review,
     rooms,
+    shots,
     shrink,
     silence,
     story,
@@ -60,13 +61,14 @@ def _review(args):
 
 
 def _delivery(args):
-    text, faults = delivery.report(args.video)
+    listed = shots.load(args.shots) if args.shots else shots.Shots([])
+    text, faults = delivery.report(args.video, listed.at)
     print(text)
     return 1 if faults else 0
 
 
 def _rooms(args):
-    text, found = rooms.report(args.video, rooms.load_shots(args.shots))
+    text, found = rooms.report(args.video, shots.load(args.shots), args.sheet)
     print(text)
     return 1 if found else 0
 
@@ -147,10 +149,12 @@ def parser():
 
     one = add("delivery", _delivery, "check a finished file before it goes out")
     one.add_argument("video")
+    one.add_argument("--shots", help="the shots, to name the one a fault is in")
 
     one = add("rooms", _rooms, "find shots in which the same place has another light")
     one.add_argument("video")
     one.add_argument("shots", help='JSON list of {"name": text, "seconds": number}')
+    one.add_argument("--sheet", help="also write the views of each place side by side")
 
     one = add("voices", _voices, "sort takes by how close their voice is to a reference")
     one.add_argument("reference")

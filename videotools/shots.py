@@ -1,0 +1,63 @@
+"""Reads where the shots of a video are, so that a finding can name the shot it is in."""
+
+import json
+from bisect import bisect_right
+from itertools import accumulate
+from typing import NamedTuple
+
+
+class Shot(NamedTuple):
+    """One shot. `grid` means a picture of four windows."""
+
+    name: str
+    seconds: float
+    grid: bool = False
+
+
+class Shots:
+    """All shots in the order of the video."""
+
+    def __init__(self, shots):
+        self.all = [Shot(*shot) for shot in shots]
+        self.starts = [0.0, *accumulate(shot.seconds for shot in self.all)]
+
+    def __iter__(self):
+        return iter(self.all)
+
+    def __len__(self):
+        return len(self.all)
+
+    @property
+    def length(self):
+        """Seconds from the first frame to the last."""
+        return self.starts[-1]
+
+    def at(self, second):
+        """The name of the shot that is seen at this second, empty when there are no shots."""
+        if not self.all:
+            return ""
+        index = bisect_right(self.starts, second + 1e-3) - 1
+        return self.all[min(max(index, 0), len(self.all) - 1)].name
+
+
+def _shot(item):
+    if isinstance(item, dict):
+        return Shot(str(item["name"]), float(item["seconds"]), bool(item.get("grid")))
+    name, seconds, *source = item
+    return Shot(str(name), float(seconds), bool(source) and isinstance(source[0], list))
+
+
+def load(path):
+    """Read a list of shots, or an edit list that keeps its shots under "shots".
+
+    A shot is {"name": text, "seconds": number, "grid": true} or [name, seconds, source]; a source
+    that is itself a list stands for four windows.
+    """
+    with open(path, encoding="utf-8") as file:
+        found = json.load(file)
+    try:
+        listed = found["shots"] if isinstance(found, dict) else found
+        return Shots(_shot(item) for item in listed)
+    except (AttributeError, KeyError, TypeError, ValueError):
+        text = f'{path} is not a list of {{"name": text, "seconds": number}}.'
+        raise ValueError(text) from None
