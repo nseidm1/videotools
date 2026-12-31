@@ -9,6 +9,7 @@
   <a href="#quick-start">Quick start</a> ·
   <a href="#commands">Commands</a> ·
   <a href="#before-you-film-the-story">Story</a> ·
+  <a href="#choose-the-best-take">Takes</a> ·
   <a href="#before-it-goes-out">Before it goes out</a> ·
   <a href="#blind-reviews">Blind reviews</a> ·
   <a href="#macos-helpers">macOS helpers</a>
@@ -53,18 +54,21 @@ Quiet for 1.5 of 5.0 s, 1 long silences
 
 ## Commands
 
-| Command                              | What it does                                                                     |
-| ------------------------------------ | -------------------------------------------------------------------------------- |
-| `videotools timeline VIDEO FOLDER`   | Writes sheets with frame, second, loudness and words, plus a list of silences    |
-| `videotools silence VIDEO`           | Lists the stretches in which nothing is heard                                    |
-| `videotools glitches VIDEO`          | Finds single wrong frames and frozen stretches; exits with 1 when it finds any   |
-| `videotools compare SHEET CLIP ...`  | Puts several clips on one sheet, a row each, to choose the best take             |
-| `videotools shrink VIDEO OUT --size` | Fits a video under a size in MiB with a two-pass encode, for a chat or a phone   |
-| `videotools review FOLDER`           | Asks isolated reviewers what is wrong with the timing or what they do not follow |
-| `videotools story TABLE`             | Checks a table of beats for missing reasons, set-ups and pay-offs                |
-| `videotools voices REF TAKE ...`     | Sorts takes of a line by how close their voice is to a reference                 |
-| `videotools rooms VIDEO SHOTS`       | Finds shots in which the same place suddenly has another light                   |
-| `videotools delivery VIDEO`          | Checks a finished file for flashes, black ends, gaps, clicks and clipped sound   |
+| Command                                    | What it does                                                                     |
+| ------------------------------------------ | -------------------------------------------------------------------------------- |
+| `videotools timeline VIDEO FOLDER`         | Writes sheets with frame, second, loudness and words, plus a list of silences    |
+| `videotools silence VIDEO`                 | Lists the stretches in which nothing is heard                                    |
+| `videotools glitches VIDEO`                | Finds single wrong frames and frozen stretches; exits with 1 when it finds any   |
+| `videotools compare SHEET CLIP ...`        | Puts several clips on one sheet, a row each, to choose the best take             |
+| `videotools shrink VIDEO OUT --size`       | Fits a video under a size in MiB with a two-pass encode, for a chat or a phone   |
+| `videotools review FOLDER`                 | Asks isolated reviewers what is wrong with the timing or what they do not follow |
+| `videotools story TABLE`                   | Checks a table of beats for missing reasons, set-ups and pay-offs                |
+| `videotools talk EDIT LINES`               | Measures waits, pauses, speed and loudness of every spoken line                  |
+| `videotools takes TEXT TAKE ...`           | Ranks takes of a line; one with a wrong word is out                              |
+| `videotools lips SHEET SOUND BOX CLIP ...` | Finds the take whose lips are on the voice                                       |
+| `videotools voices REF TAKE ...`           | Sorts takes of a line by how close their voice is to a reference                 |
+| `videotools rooms VIDEO SHOTS`             | Finds shots in which the same place suddenly has another light                   |
+| `videotools delivery VIDEO`                | Checks a finished file for flashes, black ends, gaps, clicks and clipped sound   |
 
 `videotools COMMAND --help` lists the options. The commands that look for faults exit with 1 when they find any, and with 2 when
 they could not run.
@@ -112,6 +116,17 @@ reaches, `joke:Ada`. It has to reach three people, everybody in the cast, and th
 
 The readers of `--read` are the isolated reviewers from [below](#blind-reviews), with only the bare script in front of them. A
 line for which they find no reason needs one on the page.
+
+## Choose the best take
+
+`videotools takes "Did you make this?" take-*.wav` listens to every take, throws out those with a wrong or lost word, and puts
+the liveliest one first. It hears with the [macOS helper](#macos-helpers) `word-times`, or with any program you name in
+`VIDEOTOOLS_WORDS` that prints the JSON shown above for a sound file.
+
+`videotools lips sheet.png voice.wav 0.4,0.5,0.6,0.7 take-*.mp4` compares a mouth with the voice. The four numbers are the
+mouth's left, top, right and bottom as parts of the picture. For each take it says how well the open mouth follows the vowels
+(above 0.6 is good), by how many pictures it is late, and whether it moves before the first word or behind the last one. The
+sheet shows all takes under the voice, picture by picture.
 
 ## Before it goes out
 

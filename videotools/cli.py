@@ -8,12 +8,15 @@ from videotools import (
     compare,
     delivery,
     glitches,
+    lips,
     review,
     rooms,
     shots,
     shrink,
     silence,
     story,
+    takes,
+    talk,
     timeline,
     voices,
 )
@@ -76,6 +79,22 @@ def _rooms(args):
     return 1 if found else 0
 
 
+def _talk(args):
+    print(talk.report(args.edit, args.lines))
+    return 0
+
+
+def _takes(args):
+    text, right = takes.report(args.text, args.takes)
+    print(text)
+    return 0 if right else 1
+
+
+def _lips(args):
+    print(lips.report(args.sheet, args.sound, args.box, args.clips, args.early))
+    return 0
+
+
 def _voices(args):
     print(voices.report(args.reference, args.takes))
     return 0
@@ -106,6 +125,14 @@ def _positive(kind):
         return value
 
     return parse
+
+
+def _box(text):
+    try:
+        left, top, right, bottom = map(float, text.split(","))
+    except ValueError:
+        raise argparse.ArgumentTypeError("must be left,top,right,bottom from 0 to 1") from None
+    return left, top, right, bottom
 
 
 def parser():
@@ -161,6 +188,23 @@ def parser():
     one.add_argument("video")
     one.add_argument("shots", help='JSON list of {"name": text, "seconds": number}')
     one.add_argument("--sheet", help="also write the views of each place side by side")
+
+    one = add("talk", _talk, "measure waits, pauses, speed and loudness of the spoken lines")
+    one.add_argument("edit", help='JSON with "shots" and "sounds"')
+    one.add_argument("lines", help='JSON {"file.wav": [who, words, "say" or "soft"]}')
+
+    one = add("lips", _lips, "find the take whose lips are on the voice")
+    one.add_argument("sheet", help="the .jpg or .png to write")
+    one.add_argument("sound", help="the voice, starting with the first frame of the clips")
+    one.add_argument("box", type=_box, help="the mouth as left,top,right,bottom from 0 to 1")
+    one.add_argument("clips", nargs="+")
+    one.add_argument("--early", type=int, default=0, help="move the voice earlier, in pictures")
+
+    text = "rank takes of a line; those with a wrong word are out"
+    one = add("takes", _takes, text)
+    one.description = f"{text}. It needs macos/word-times or a program in VIDEOTOOLS_WORDS."
+    one.add_argument("text", help="the words that should be heard")
+    one.add_argument("takes", nargs="+")
 
     one = add("voices", _voices, "sort takes by how close their voice is to a reference")
     one.add_argument("reference")

@@ -43,10 +43,21 @@ def video_info(path):
     return int(found[0]), int(found[1]), float(Fraction(found[2]))
 
 
-def frames(path, width, height, fps=None, start=0.0, count=None, gray=False):
-    """Decode frames into an array of shape (n, height, width) or (n, height, width, 3)."""
+def _crop(box):
+    left, top, right, bottom = box
+    if not (0 <= left < right <= 1 and 0 <= top < bottom <= 1):
+        raise ValueError("A box is left,top,right,bottom, as parts of the picture from 0 to 1.")
+    return f"crop=iw*{right - left:.4f}:ih*{bottom - top:.4f}:iw*{left:.4f}:ih*{top:.4f}"
+
+
+def frames(path, width, height, fps=None, start=0.0, count=None, gray=False, box=None):
+    """Decode frames into an array of shape (n, height, width) or (n, height, width, 3).
+
+    `box` cuts out a part first: left, top, right, bottom, each from 0 to 1.
+    """
     # round=up picks the frame that is on screen at each moment, not the nearest one.
-    chain = ([f"fps={fps}:round=up"] if fps else []) + [f"scale={width}:{height}:flags=area"]
+    chain = ([f"fps={fps}:round=up"] if fps else []) + ([_crop(box)] if box else [])
+    chain += [f"scale={width}:{height}:flags=area"]
     seek = ["-ss", f"{start:.3f}"] if start else []
     limit = ["-frames:v", count] if count else []
     pixels = "gray" if gray else "rgb24"
@@ -63,7 +74,7 @@ def frame_times(path):
     return np.array(sorted(float(time) for time in found if time and time != "N/A"))
 
 
-def sound(path, rate=16000, channels=1):
+def sound(path, rate=16000, channels=1, start=0.0, length=None):
     """Decode the sound to samples between -1 and 1. Empty when there is no sound.
 
     One channel comes back as (n,), more as (n, channels).
@@ -71,7 +82,8 @@ def sound(path, rate=16000, channels=1):
     shape = (-1,) if channels == 1 else (-1, channels)
     if not _streams(path, "a:0", "codec_name"):
         return np.zeros(0).reshape(shape)
-    raw = run("ffmpeg", "-i", path, "-vn", "-ac", channels, "-ar", rate, "-f", "s16le", "-")
+    part = (["-ss", start] if start else []) + (["-t", length] if length else [])
+    raw = run("ffmpeg", *part, "-i", path, "-vn", "-ac", channels, "-ar", rate, "-f", "s16le", "-")
     return np.frombuffer(raw, np.int16).reshape(shape) / 32768
 
 
