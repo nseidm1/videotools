@@ -12,6 +12,7 @@ from videotools import (
     silence,
     story,
     timeline,
+    voices,
 )
 from videotools.ffmpeg import MediaError
 
@@ -54,6 +55,11 @@ def _review(args):
         state = f"NOT USABLE, {result.problem}" if result.problem else "usable"
         print(f"## Reviewer {number} ({state})\n\n{result.text}\n")
     return 1 if all(result.problem for result in results) else 0
+
+
+def _voices(args):
+    print(voices.report(args.reference, args.takes))
+    return 0
 
 
 def _story(args):
@@ -124,6 +130,10 @@ def parser():
     one.add_argument("--count", type=_positive(int), default=3, help="number of reviewers (3)")
     one.add_argument("--model", default="haiku")
     one.add_argument("--leak", action="append", default=[], help="a word no reviewer may have seen")
+
+    one = add("voices", _voices, "sort takes by how close their voice is to a reference")
+    one.add_argument("reference")
+    one.add_argument("takes", nargs="+")
 
     one = add("story", _story, "check a table of beats for missing reasons")
     one.add_argument("table")

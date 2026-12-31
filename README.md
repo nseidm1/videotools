@@ -61,6 +61,7 @@ Quiet for 1.5 of 5.0 s, 1 long silences
 | `videotools shrink VIDEO OUT --size` | Fits a video under a size in MiB with a two-pass encode, for a chat or a phone   |
 | `videotools review FOLDER`           | Asks isolated reviewers what is wrong with the timing or what they do not follow |
 | `videotools story TABLE`             | Checks a table of beats for missing reasons, set-ups and pay-offs                |
+| `videotools voices REF TAKE ...`     | Sorts takes of a line by how close their voice is to a reference                 |
 
 `videotools COMMAND --help` lists the options. The commands that look for faults exit with 1 when they find any, and with 2 when
 they could not run.
