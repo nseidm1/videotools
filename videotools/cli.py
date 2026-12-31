@@ -5,10 +5,12 @@ import sys
 
 from videotools import (
     __version__,
+    align,
     cut,
     delivery,
     glitches,
     lips,
+    noises,
     review,
     rooms,
     sheet,
@@ -104,6 +106,16 @@ def _cut(args):
     return 1 if wrong else 0
 
 
+def _align(args):
+    print(align.report(args.old, args.new, args.output))
+    return 0
+
+
+def _noises(args):
+    print("\n".join(map(noises.describe, args.sounds)))
+    return 0
+
+
 def _voices(args):
     print(voices.report(args.reference, args.takes))
     return 0
@@ -192,6 +204,14 @@ def parser():
     one.add_argument("--crop", type=_box, help="only this part: left,top,right,bottom, 0 to 1")
     one.add_argument("--columns", type=_positive(int), help="pictures in a row (up to 10)")
     one.add_argument("--width", type=_positive(int), default=320, help="of a picture (320)")
+
+    one = add("align", _align, "lay a new version of a picture exactly over the old one")
+    one.add_argument("old")
+    one.add_argument("new")
+    one.add_argument("output", nargs="?", help="the picture to write; without it only measure")
+
+    one = add("noises", _noises, "find the event in recorded noises, and where to cut them")
+    one.add_argument("sounds", nargs="+")
 
     one = add("shrink", _shrink, "fit a video under a file size")
     one.add_argument("video")

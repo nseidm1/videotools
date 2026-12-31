@@ -69,6 +69,8 @@ Quiet for 1.5 of 5.0 s, 1 long silences
 | `videotools takes TEXT TAKE ...`           | Ranks takes of a line; one with a wrong word is out                               |
 | `videotools lips SHEET SOUND BOX CLIP ...` | Finds the take whose lips are on the voice                                        |
 | `videotools voices REF TAKE ...`           | Sorts takes of a line by how close their voice is to a reference                  |
+| `videotools align OLD NEW [OUT]`           | Lays a new version of a picture exactly over the old one                          |
+| `videotools noises SOUND ...`              | Finds the event in a recorded noise, its peaks, and where to cut it               |
 | `videotools rooms VIDEO SHOTS`             | Finds shots in which the same place suddenly has another light                    |
 | `videotools delivery VIDEO`                | Checks a finished file for flashes, black ends, gaps, clicks and clipped sound    |
 
@@ -129,9 +131,19 @@ the liveliest one first. It hears with the [macOS helper](#macos-helpers) `word-
 wrong hand or a face that melts is found. `--at 3-4x5` shows five moments between two seconds, `--frames 40-49` ten frames in
 a row, and `--crop 0.4,0.2,0.6,0.4` only a part, such as the eyes. It also puts pictures side by side.
 
-`videotools lips sheet.png voice.wav 0.4,0.5,0.6,0.7 take-*.mp4` compares a mouth with the voice. The four numbers are the mouth's left, top, right and bottom in the first picture, as parts of it. The box follows the face from there, also when it turns away or leans in. For each take it says how well the open mouth follows the vowels
-(above 0.6 is good), by how many pictures it is late, and whether it moves before the first word or behind the last one. The
-sheet shows all takes under the voice, picture by picture.
+`videotools lips sheet.png voice.wav 0.4,0.5,0.6,0.7 take-*.mp4` compares a mouth with the voice. The four numbers are the
+mouth's left, top, right and bottom in the first picture, as parts of it. The box follows the face from there, also when it
+turns away or leans in. For each take it says how well the open mouth follows the vowels (above 0.6 is good), by how many
+pictures it is late, and whether it moves before the first word or behind the last one. The sheet shows all takes under the
+voice, picture by picture.
+
+`videotools noises door.wav rain.wav` finds the event in a recording: its peaks, and a cut around it that keeps the end of the
+sound. An even noise, such as rain, is used as a whole. With the macOS helper `sound-tags` it also says what the sound is
+taken for, which shows whether a door will be heard as a door.
+
+`videotools align old.png new.png placed.png` is for a picture that was drawn or painted again and came back a few pixels to
+the side. It lays the new one exactly over the old one, and leaves out the parts whose content has changed. Cut or fade between
+them and only the change is seen.
 
 ## Check a cut
 
