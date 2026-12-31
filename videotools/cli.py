@@ -5,13 +5,13 @@ import sys
 
 from videotools import (
     __version__,
-    compare,
     cut,
     delivery,
     glitches,
     lips,
     review,
     rooms,
+    sheet,
     shots,
     shrink,
     silence,
@@ -44,9 +44,11 @@ def _glitches(args):
     return 1 if found else 0
 
 
-def _compare(args):
-    compare.write(args.sheet, args.clips, args.count)
-    print(args.sheet)
+def _sheet(args):
+    moments = sheet.seconds(args.at) if args.at else None
+    chosen = {"count": args.count, "at": moments, "numbers": args.frames, "box": args.crop}
+    rows = sheet.write(args.sheet, args.files, columns=args.columns, width=args.width, **chosen)
+    print("\n".join([args.sheet, *rows]))
     return 0
 
 
@@ -142,14 +144,22 @@ def _box(text):
     return left, top, right, bottom
 
 
+def _span(text):
+    try:
+        first, last = map(int, text.split("-"))
+    except ValueError:
+        raise argparse.ArgumentTypeError("must be first-last, like 40-49") from None
+    return first, last
+
+
 def parser():
     """Build the argument parser."""
     top = argparse.ArgumentParser(prog="videotools", description="Review a video and its story.")
     top.add_argument("--version", action="version", version=__version__)
     commands = top.add_subparsers(dest="command", required=True, metavar="command")
 
-    def add(name, run, text):
-        command = commands.add_parser(name, help=text, description=text)
+    def add(name, run, text, **more):
+        command = commands.add_parser(name, help=text, description=text, **more)
         command.set_defaults(run=run)
         return command
 
@@ -169,10 +179,19 @@ def parser():
     one.add_argument("video")
     one.add_argument("--freeze", type=_positive(float), default=0.5, help="in seconds (0.5)")
 
-    one = add("compare", _compare, "put several clips on one sheet, a row each")
+    text = "put moments of clips, or pictures, on one sheet"
+    one = add("sheet", _sheet, text, aliases=["compare"])
     one.add_argument("sheet", help="the .jpg or .png to write")
-    one.add_argument("clips", nargs="+")
-    one.add_argument("--count", type=_positive(int), default=8, help="frames per clip (8)")
+    one.add_argument("files", nargs="+", help="clips, a row each, or pictures")
+    which = one.add_mutually_exclusive_group()
+    which.add_argument(
+        "--count", type=_positive(int), default=8, help="frames spread over each clip (8)"
+    )
+    which.add_argument("--at", help="these seconds instead: 1.5,3-4x5 (x5 = five, spread)")
+    which.add_argument("--frames", type=_span, help="these frames instead, by number: 40-49")
+    one.add_argument("--crop", type=_box, help="only this part: left,top,right,bottom, 0 to 1")
+    one.add_argument("--columns", type=_positive(int), help="pictures in a row (up to 10)")
+    one.add_argument("--width", type=_positive(int), default=320, help="of a picture (320)")
 
     one = add("shrink", _shrink, "fit a video under a file size")
     one.add_argument("video")

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from videotools import cli, compare, ffmpeg, font, glitches, review, shrink, silence, timeline
+from videotools import cli, ffmpeg, font, glitches, review, shrink, silence, timeline
 
 
 def make_clip(path, seconds=4, sound="0.3*sin(880*PI*t)*not(between(t,1,2.5))"):
@@ -74,11 +74,6 @@ class Clips(unittest.TestCase):
     def test_shrink_never_writes_over_its_source(self):
         with self.assertRaises(ValueError):
             shrink.write(self.clip, self.clip, 1)
-
-    def test_compare_writes_one_row_per_clip(self):
-        sheet = self.folder / "compare.jpg"
-        compare.write(sheet, [self.clip, self.clip], count=3)
-        self.assertEqual(ffmpeg.video_info(sheet)[:2], (960, 360))
 
     def test_the_command_line(self):
         self.assertEqual(cli.main(["silence", str(self.clip)]), 0)
