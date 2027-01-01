@@ -21,6 +21,7 @@ from videotools import (
     shots,
     shrink,
     silence,
+    soften,
     story,
     takes,
     talk,
@@ -130,6 +131,12 @@ def _takes(args):
 
 def _lips(args):
     print(lips.report(args.sheet, args.sound, args.box, args.clips, args.early))
+    return 0
+
+
+def _soften(args):
+    before, after = soften.soften(args.clip, args.box, args.output, args.most)
+    print(f"the widest opening: {before:.0f} pixels before, {after:.0f} now  {args.output}")
     return 0
 
 
@@ -309,6 +316,12 @@ def parser():
     one.add_argument("box", type=_box, help="the mouth as left,top,right,bottom from 0 to 1")
     one.add_argument("clips", nargs="+")
     one.add_argument("--early", type=int, default=0, help="move the voice earlier, in pictures")
+
+    one = add("soften", _soften, "make a mouth that opens too wide open less")
+    one.add_argument("clip")
+    one.add_argument("box", type=_box, help="the mouth as left,top,right,bottom from 0 to 1")
+    one.add_argument("output", help="the .mp4 to write, with the same sound")
+    one.add_argument("--most", type=float, default=0.5, help="of the widest opening now (0.5)")
 
     text = "rank takes of a line; those with a wrong word are out"
     one = add("takes", _takes, text)

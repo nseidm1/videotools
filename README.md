@@ -70,6 +70,7 @@ Quiet for 1.5 of 5.0 s, 1 long silences
 | `videotools talk EDIT LINES`               | Measures waits, pauses, speed and loudness of every spoken line                   |
 | `videotools takes TEXT TAKE ...`           | Ranks takes of a line; one with a wrong word is out                               |
 | `videotools lips SHEET SOUND BOX CLIP ...` | Finds the take whose lips are on the voice                                        |
+| `videotools soften CLIP BOX OUTPUT`        | Makes a mouth that opens too wide open less, and keeps the rest of the picture    |
 | `videotools moves VIDEO EDIT OUT`          | Turns the hard cuts of a film in four windows into smooth moves of a camera       |
 | `videotools joins VIDEO EDIT`              | Finds cuts that look like a fault: a ghost, a hop, a false zoom                   |
 | `videotools changes OLD EDIT NEW EDIT OUT` | Shows only what is different between two cuts, side by side                       |
@@ -142,6 +143,11 @@ mouth's left, top, right and bottom in the first picture, as parts of it. The bo
 turns away or leans in. For each take it says how well the open mouth follows the vowels (above 0.6 is good), by how many
 pictures it is late, and whether it moves before the first word or behind the last one. The sheet shows all takes under the
 voice, picture by picture.
+
+`videotools soften take.mp4 0.4,0.5,0.6,0.7 calmer.mp4` is for a take that is right except that its mouth opens too wide. It
+lifts the lower lip in the pictures where the mouth is widest, lets the chin even that out, and leaves small movements and the
+rest of the picture alone. `--most 0.5` allows about half of the widest opening. Look at the result: where a tongue fills the
+mouth, less than that makes it bulge.
 
 `videotools noises door.wav rain.wav` finds the event in a recording: its peaks, and a cut around it that keeps the end of the
 sound. An even noise, such as rain, is used as a whole. With the macOS helper `sound-tags` it also says what the sound is
