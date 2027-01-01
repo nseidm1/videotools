@@ -22,7 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from statistics import mean
 
-from videotools import board, cut, measure, review, rubric, shots, timeline, words
+from videotools import board, cut, measure, review, rubric, shots, talk, timeline, words
 
 FIELDS = {
     "build": [],  # commands that make the film; CUT is the file to write, PYTHON this Python
@@ -46,6 +46,7 @@ TELL = {
 }
 KEPT = ("cuts a minute", "middle shot length", "cuts with neither", "longest time without change")
 BESIDE = ("talk.json", "order.json")  # what `videotools cut` looks for beside an edit list
+NEAR = 0.7  # seconds between the begin of a line and the time its first word is heard
 SHOWN = 6  # rounds in the table
 
 
@@ -68,6 +69,30 @@ def told(text, key):
     end = r"(?=^\W*[A-Z][A-Z0-9 -]+\W*:|\Z)"
     found = re.search(rf"^\W*{key}\b[^\n:]*:\W*(.*?){end}", text, re.MULTILINE | re.DOTALL)
     return " ".join(found[1].split()) if found else ""
+
+
+def _plain(word):
+    """A word without its marks, to compare two spellings of it."""
+    return re.sub(r"\W", "", word).lower()
+
+
+def voiced(heard, lines):
+    """The heard words, with VOICE 2: before the first one of every line of the second voice.
+
+    Readers see sheets and hear nothing. Without this they cannot tell who speaks, and a viewer can.
+    """
+    numbers, marks = {}, []
+    for line in lines:
+        number = numbers.setdefault(line.who, len(numbers) + 1)
+        near = [(start, word) for start, word in heard if abs(start - line.start) <= NEAR]
+        same = [start for start, word in near if _plain(word) == _plain(line.text.split()[0])]
+        after = [start for start, _ in near if start >= line.start]
+        if same:
+            first = min(same, key=lambda start: abs(start - line.start))
+        else:
+            first = min(after, default=line.start)
+        marks.append((first, f"VOICE {number}:"))
+    return sorted([*marks, *heard], key=lambda word: word[0])
 
 
 def hearts(texts):
@@ -312,6 +337,9 @@ class Round:
         heard = []
         if words.recognizer():
             heard = [(word.start, word.text) for word in words.hear([self.cut])[0]]
+            lines = self.edit().parent / "talk.json"
+            if lines.exists():
+                heard = voiced(heard, talk.load(self.edit(), lines)[1])
         else:
             self.say("read   nothing here can hear words, so the sheets show none")
         fast, slow = self.work / "sheets", self.work / "sheets-slow"

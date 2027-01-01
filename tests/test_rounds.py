@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from videotools import cli, cut, ffmpeg, review, rounds, rubric, shots, words
+from videotools import cli, cut, ffmpeg, review, rounds, rubric, shots, talk, timeline, words
 
 BOARD = """
 2 | - | ANN: Where is it? | Ann looks for a key
@@ -46,6 +46,20 @@ class Parts(unittest.TestCase):
         self.assertEqual(rounds.missed({"b": 1}, {}, against), ["b (2 of 4, at most 1)"])
         self.assertEqual(rounds.missed({"d": 1}, {}, against), ["d (no answer)"])
         self.assertEqual(rounds.missed({"c": 1}, {"c": "a wish"}, against), [])
+
+    def test_every_line_carries_the_number_of_its_voice(self):
+        lines = [
+            talk.Line(who, text, "say", "", start, start + 1, 0, 0, 0)
+            for who, text, start in (
+                ("Ada", "Who lied?", 1.0),
+                ("Ben", "Me.", 3.0),
+                ("Ada", "You?", 5),
+            )
+        ]
+        heard = [(0.6, "who"), (1.2, "lied?"), (3.2, "Mi."), (5.0, "You?")]
+        told = " ".join(word for _, word in rounds.voiced(heard, lines))
+        self.assertEqual(told, "VOICE 1: who lied? VOICE 2: Mi. VOICE 1: You?")
+        self.assertEqual(rounds.voiced(heard, []), heard)
 
     def test_the_table_leaves_open_what_a_round_did_not_ask(self):
         one = {"cut": 1, "stage": "board", "against": {"a": [3, 4]}, "heart": [5, 6], "numbers": {}}
@@ -180,6 +194,21 @@ class Film(unittest.TestCase):
         sheets = self.folder / "work" / "r2"
         self.assertTrue((sheets / "sheets-slow" / "sheet-01.jpg").exists())
         self.assertTrue((sheets / "film.json").exists())
+
+    def test_readers_see_whose_voice_it_is(self):
+        self.play(words, "recognizer", return_value=["ear"])
+        self.play(words, "hear", return_value=[[words.Word(0.5, "where", 0.8)]])
+        written = self.play(timeline, "write", wraps=timeline.write)
+        edit = {
+            "shots": [["hunt", 2], ["found", 2]],
+            "sounds": [[str(self.source), "hunt", 0.4, 0]],
+        }
+        (self.folder / "film.json").write_text(json.dumps(edit), encoding="utf-8")
+        said = json.dumps({self.source.name: ["Ada", "where", "say"]})
+        (self.folder / "talk.json").write_text(said, encoding="utf-8")
+        code, text = self.round(1, "build", "read")
+        self.assertEqual(code, 0, text)
+        self.assertEqual(written.call_args.kwargs["words"], [(0.5, "VOICE 1:"), (0.5, "where")])
 
     def test_a_cut_can_be_compared_with_a_board(self):
         self.play(words, "recognizer", return_value=None)

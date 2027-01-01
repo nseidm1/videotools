@@ -25,7 +25,8 @@ STAGES = {
     "bottom. Under each are the second at which the shot begins, how long it lasts and the words "
     "spoken in it",
     "cut": "sheets: frames at a fixed interval, read left to right, top to bottom. Under each "
-    "frame are the second and the words that begin there",
+    "frame are the second and the words that begin there. VOICE 2: before words means that the "
+    "second voice of the film speaks them; a voice keeps its number",
 }
 
 
