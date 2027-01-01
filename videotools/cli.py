@@ -2,6 +2,7 @@
 
 import argparse
 import sys
+from pathlib import Path
 
 from videotools import (
     __version__,
@@ -13,6 +14,7 @@ from videotools import (
     glitches,
     joins,
     lips,
+    measure,
     moves,
     noises,
     notes,
@@ -98,7 +100,10 @@ def _notes(args):
 
 def _review(args):
     who = (args.count, args.model, args.leak, args.stage)
-    return _answers(review.ask(args.folder, args.kind, *who))
+    answers = review.ask(args.folder, args.kind, *who)
+    if args.save:
+        review.save(answers, args.save, args.kind)
+    return _answers(answers)
 
 
 def _board(args):
@@ -106,6 +111,20 @@ def _board(args):
     print("\n".join(map(str, sheets)))
     print(f"{len(made)} shots, {made[-1].start + made[-1].seconds:.1f} s")
     return 0
+
+
+def _measure(args):
+    old = measure.measure(*_version(args.old)) if args.old else None
+    print(measure.describe(measure.measure(args.edit, args.video, args.fortune), old))
+    return 0
+
+
+def _version(parts):
+    """The edit, and then the film and the folder of answers in any order."""
+    if len(parts) > 3:
+        raise ValueError("--old takes an edit, and then a film or a folder of answers.")
+    folder = next((part for part in parts[1:] if Path(part).is_dir()), None)
+    return parts[0], next((part for part in parts[1:] if part != folder), None), folder
 
 
 def _rubric(args):
@@ -318,10 +337,17 @@ def parser():
     one.add_argument("--count", type=_positive(int), default=3, help="number of reviewers (3)")
     one.add_argument("--model", default="haiku")
     one.add_argument("--leak", action="append", default=[], help="a word no reviewer may have seen")
+    one.add_argument("--save", metavar="FOLDER", help="keep the usable answers as KIND-1.txt ...")
 
     one = add("board", _board, "lay a story out as sheets before anything is filmed")
     one.add_argument("table", help="a line `seconds or ? | picture or - | words | act` per shot")
     one.add_argument("folder", help="where the sheets go")
+
+    one = add("measure", _measure, "put numbers on rhythm, cuts and turns of fortune")
+    one.add_argument("edit", help="the edit list or the shots, or a board")
+    one.add_argument("--video", help="the film, to measure what hides its cuts")
+    one.add_argument("--fortune", metavar="FOLDER", help="answers fortune-*.txt of the readers")
+    one.add_argument("--old", nargs="+", metavar="PART", help="edit, film, folder of before")
 
     one = add("rubric", _rubric, "ask readers your own questions, and learn which ones to trust")
     one.add_argument("rubric", help="the questions; the answers are kept beside them")

@@ -92,6 +92,21 @@ board and sheets agreed on 43 of 45 answers, so most such questions can be asked
 agreed in 24, above the mark we had set. It was right whenever it said "fault". All three mistakes were a "fine" that only meant
 that nobody had mentioned it. That is why it offers "fine" as a remark and "fault" as a line.
 
+## Turns of fortune
+
+Research on long films, novels and pitches found that stories with more and bigger reversals tend to do better. So
+`--kind fortune` asks readers how things stand for the main figure, from -10 to 10, each time it changes, and
+`videotools measure` computes the turns. Two checks with a known answer were written down before they ran:
+
+- **Passed: the same cut again.** Four other readers of the same cut gave a line that correlates 0.998 with the first one, and the
+  swing for each minute differed by less than half a point. The mark was 0.90 and 3 points.
+- **Failed: the only good news removed.** We took the one hopeful scene out of the middle of a storyboard. The turns should have
+  become fewer and the swing clearly smaller. There were 6 turns before and after, and the swing fell from 42.9 to 40.1 points,
+  which is inside the range of the readers.
+
+So the line is steady, but it misses a change that matters. Use it to find a stretch in which nothing changes, not to choose
+between two cuts. This is one story, and nothing here shows that more turns bring more viewers.
+
 ## Keeping a reviewer blind
 
 Our first run of that test looked much better: three of three for the scream. It was worthless. The reviewers had been started

@@ -57,31 +57,32 @@ Quiet for 1.5 of 5.0 s, 1 long silences
 
 ## Commands
 
-| Command                                    | What it does                                                                       |
-| ------------------------------------------ | ---------------------------------------------------------------------------------- |
-| `videotools timeline VIDEO FOLDER`         | Writes sheets with frame, second, loudness and words, plus a list of silences      |
-| `videotools silence VIDEO`                 | Lists the stretches in which nothing is heard                                      |
-| `videotools glitches VIDEO`                | Finds single wrong frames and frozen stretches; exits with 1 when it finds any     |
-| `videotools sheet SHEET FILE ...`          | Puts moments of clips on one sheet, a row each, or pictures of any size and shape  |
-| `videotools shrink VIDEO OUT --size`       | Fits a video under a size in MiB with a two-pass encode, for a chat or a phone     |
-| `videotools review FOLDER`                 | Asks isolated reviewers what is wrong with the timing or what they do not follow   |
-| `videotools story TABLE`                   | Checks a table of beats for missing reasons, set-ups and pay-offs                  |
-| `videotools board TABLE FOLDER`            | Lays a story out as cards with second, length and words, before anything is filmed |
-| `videotools rubric RUBRIC`                 | Asks readers your own questions, and learns which of them can be trusted           |
-| `videotools cut VIDEO EDIT`                | Checks a finished cut for everything at once, with shot and second                 |
-| `videotools talk EDIT LINES`               | Measures waits, pauses, speed and loudness of every spoken line                    |
-| `videotools takes TEXT TAKE ...`           | Ranks takes of a line; one with a wrong word is out                                |
-| `videotools lips SHEET SOUND BOX CLIP ...` | Finds the take whose lips are on the voice                                         |
-| `videotools soften CLIP BOX OUTPUT`        | Makes a mouth that opens too wide open less, and keeps the rest of the picture     |
-| `videotools moves VIDEO EDIT OUT`          | Turns the hard cuts of a film in four windows into smooth moves of a camera        |
-| `videotools joins VIDEO EDIT`              | Finds cuts that look like a fault: a ghost, a hop, a false zoom                    |
-| `videotools changes OLD EDIT NEW EDIT OUT` | Shows only what is different between two cuts, side by side                        |
-| `videotools notes VIDEO PAGE`              | Writes a page on which a person marks what should change, right on the film        |
-| `videotools voices REF TAKE ...`           | Sorts takes of a line by how close their voice is to a reference                   |
-| `videotools align OLD NEW [OUT]`           | Lays a new version of a picture exactly over the old one                           |
-| `videotools noises SOUND ...`              | Finds the event in a recorded noise, its peaks, and where to cut it                |
-| `videotools rooms VIDEO SHOTS`             | Finds shots in which the same place suddenly has another light                     |
-| `videotools delivery VIDEO`                | Checks a finished file for flashes, black ends, gaps, clicks and clipped sound     |
+| Command                                    | What it does                                                                        |
+| ------------------------------------------ | ----------------------------------------------------------------------------------- |
+| `videotools timeline VIDEO FOLDER`         | Writes sheets with frame, second, loudness and words, plus a list of silences       |
+| `videotools silence VIDEO`                 | Lists the stretches in which nothing is heard                                       |
+| `videotools glitches VIDEO`                | Finds single wrong frames and frozen stretches; exits with 1 when it finds any      |
+| `videotools sheet SHEET FILE ...`          | Puts moments of clips on one sheet, a row each, or pictures of any size and shape   |
+| `videotools shrink VIDEO OUT --size`       | Fits a video under a size in MiB with a two-pass encode, for a chat or a phone      |
+| `videotools review FOLDER`                 | Asks isolated reviewers what is wrong with the timing or what they do not follow    |
+| `videotools story TABLE`                   | Checks a table of beats for missing reasons, set-ups and pay-offs                   |
+| `videotools board TABLE FOLDER`            | Lays a story out as cards with second, length and words, before anything is filmed  |
+| `videotools measure EDIT`                  | Puts numbers on rhythm, hidden cuts and turns of fortune, beside the version before |
+| `videotools rubric RUBRIC`                 | Asks readers your own questions, and learns which of them can be trusted            |
+| `videotools cut VIDEO EDIT`                | Checks a finished cut for everything at once, with shot and second                  |
+| `videotools talk EDIT LINES`               | Measures waits, pauses, speed and loudness of every spoken line                     |
+| `videotools takes TEXT TAKE ...`           | Ranks takes of a line; one with a wrong word is out                                 |
+| `videotools lips SHEET SOUND BOX CLIP ...` | Finds the take whose lips are on the voice                                          |
+| `videotools soften CLIP BOX OUTPUT`        | Makes a mouth that opens too wide open less, and keeps the rest of the picture      |
+| `videotools moves VIDEO EDIT OUT`          | Turns the hard cuts of a film in four windows into smooth moves of a camera         |
+| `videotools joins VIDEO EDIT`              | Finds cuts that look like a fault: a ghost, a hop, a false zoom                     |
+| `videotools changes OLD EDIT NEW EDIT OUT` | Shows only what is different between two cuts, side by side                         |
+| `videotools notes VIDEO PAGE`              | Writes a page on which a person marks what should change, right on the film         |
+| `videotools voices REF TAKE ...`           | Sorts takes of a line by how close their voice is to a reference                    |
+| `videotools align OLD NEW [OUT]`           | Lays a new version of a picture exactly over the old one                            |
+| `videotools noises SOUND ...`              | Finds the event in a recorded noise, its peaks, and where to cut it                 |
+| `videotools rooms VIDEO SHOTS`             | Finds shots in which the same place suddenly has another light                      |
+| `videotools delivery VIDEO`                | Checks a finished file for flashes, black ends, gaps, clicks and clipped sound      |
 
 `videotools COMMAND --help` lists the options. The commands that look for faults exit with 1 when they find any, and with 2 when
 they could not run.
@@ -324,6 +325,23 @@ A question has no power because it sounds clever. Once you write down what was r
 never wrong at that stage is `trusted`, prints `WRONG` and ends the command with 1. Every other one only says `LOOK`. Change its
 wording, and it starts again. `--learn` offers the lines for both files; it does not write them, because you should look at the
 film first. [docs/reviewing.md](docs/reviewing.md#a-rubric-that-learns) shows what our own questions were worth.
+
+### Numbers for a cut
+
+`videotools measure` turns a cut into numbers, and lays the version before beside it:
+
+```bash
+videotools review sheets/ --kind fortune --count 4 --model sonnet --save answers/   # how do things stand for the main figure?
+videotools measure film.json --video cut.mp4 --fortune answers/ --old old.json old.mp4 old-answers/
+```
+
+It counts cuts a minute, the middle shot length, and whether short and long shots come in groups or by chance. It lists every cut
+that neither a movement nor a running sound hides. From the readers' numbers it draws the fortune of the main figure shot by shot,
+with its turns and its longest time without change. Where a number comes from readers, it has the range that other readers might
+have given, and two versions only count as different when these ranges do not touch.
+
+**These numbers describe a cut, they do not judge it.** The fortune line repeats well, but it did not notice when we took out the
+only good news of a story. [docs/reviewing.md](docs/reviewing.md#turns-of-fortune) has both checks.
 
 ## macOS helpers
 

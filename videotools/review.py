@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 PROMPTS = Path(__file__).parent / "prompts"
-KINDS = ("timing", "meaning", "hold", "heart")
+KINDS = ("timing", "meaning", "hold", "heart", "fortune")
 STAGES = {
     "words": "sheets of cards, nothing is drawn yet: one card for every moment, read left to "
     "right, top to bottom, says what will be seen. Under each are the second at which it begins, "
@@ -154,3 +154,13 @@ def ask(folder, kind="timing", count=3, model="haiku", leaks=(), stage="cut", pr
     with ThreadPoolExecutor(min(count, 6)) as pool:
         jobs = [pool.submit(_ask, folder, files, prompt, model, leaks) for _ in range(count)]
         return [job.result() for job in jobs]
+
+
+def save(results, folder, kind):
+    """Keep the usable answers as KIND-1.txt and so on, in place of older ones of this kind."""
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.glob(f"{kind}-*.txt"):
+        old.unlink()
+    for number, result in enumerate((one for one in results if not one.problem), 1):
+        (folder / f"{kind}-{number}.txt").write_text(result.text + "\n", encoding="utf-8")
