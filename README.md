@@ -163,7 +163,9 @@ what is in the film, in order, and which sound lies where:
 }
 ```
 
-A shot is its name, its seconds and its source; four sources in a list are a picture of four windows. A sound is a file, the
+A shot is its name, its seconds and its source; four sources in a list are a picture of four windows. A source is a file, or
+`{"clip": "ask.mp4", "from": 1.5}` to begin later in it. A take that speaks in one shot and fills a silent one is found by this:
+the lips would move without a voice. A sound is a file, the
 shot it belongs to, the seconds into that shot and its gain in dB, then if needed the second to begin at and the length. Two
 more files beside it say what should be there:
 

@@ -88,6 +88,26 @@ class Film(unittest.TestCase):
         self.assertIn(("LOOK", "d"), found)
         self.assertEqual({shot for _, shot in found}, {"b", "d"})
 
+    def mimed(self, again):
+        """What is found when shot b speaks out of ada.mp4 and shot d shows `again`."""
+        sources = ["x.mp4", {"clip": "ada.mp4", "from": 0.5}, "y.mp4", again, "z.mp4"]
+        names = [[name, LENGTH / FPS, source] for name, source in zip("abcde", sources)]
+        self.write("edit.json", {"shots": names, "sounds": self.sounds})
+        return [(one.shot, one.second) for one in cut.check_mimed(self.cut())]
+
+    def test_finds_lips_that_speak_without_a_voice(self):
+        # The line begins 0.7 s into the clip, and shot d at 3.75 s.
+        windows = ["w.mp4", {"clip": "ada.mp4", "from": 0}, "v.mp4", "u.mp4"]
+        for again in (windows, "ada.mp4"):
+            with self.subTest(again):
+                ((name, second),) = self.mimed(again)
+                self.assertEqual(name, "d")
+                self.assertAlmostEqual(second, 4.45, delta=0.05)
+
+    def test_a_silent_part_of_the_same_take_is_fine(self):
+        self.assertEqual(self.mimed({"clip": "ada.mp4", "from": 1.6}), [])
+        self.assertEqual(self.mimed("ben.mp4"), [])
+
     def test_says_what_it_could_not_check(self):
         for name in ("order.json", "talk.json"):
             (self.folder / name).unlink()

@@ -20,6 +20,7 @@ LOUDNESS = (-16.0, -13.0)  # LUFS, for a film that is watched on a phone
 PEAK = -1.0  # dB
 JOIN = 2.0  # levels of light that may change at a cut inside one place
 STILL = 1.0  # seconds without any movement
+MIMED = 0.2  # seconds in which lips may move without their voice
 
 
 class Finding(NamedTuple):
@@ -102,6 +103,37 @@ def check_talk(cut):
             note.kind == "CUTOFF" and "comes -" not in note.text
         ):
             yield Finding("LOOK", "talk", note.second, note.shot, note.text)
+
+
+def find_mimed(listed, spoken):
+    """Moments of a clip in which somebody speaks, shown a second time without the voice.
+
+    It happens when a take with a line also fills a silent shot, often in a small window.
+    """
+    spans = list(zip(listed, listed.starts, listed.starts[1:]))
+    for line in spoken:
+        for shot, start, end in spans:
+            first, last = max(start, line.start), min(end, line.end)
+            if shot.grid or len(shot.clips) != 1 or last - first < MIMED:
+                continue
+            clip, begin = shot.clips[0]
+            moved = begin - start  # from a second of the film to a second of the clip
+            for other, from_, to in spans:
+                for again, at in other.clips:
+                    low = max(first + moved, at) - at + from_
+                    high = min(last + moved, at + to - from_) - at + from_
+                    heard = low < line.end and line.start < high
+                    if again == clip and high - low >= MIMED and not heard:
+                        yield low, other.name, line
+
+
+def check_mimed(cut):
+    """Whether lips speak a line in a shot in which it is not heard."""
+    if not cut.lines:
+        return
+    for second, shot, line in find_mimed(*talk.load(cut.edit, cut.lines)[:2]):
+        text = f'{line.who} is seen saying "{line.text}" without a sound, the take of {line.shot}'
+        yield Finding("LOOK", "lips", second, shot, text)
 
 
 def _hear_again(video, spoken, missing):
@@ -255,7 +287,15 @@ def check_picture(cut):
             yield Finding("LOOK", "picture", cut.shots.starts[i], shot.name, text)
 
 
-CHECKS = (check_file, check_talk, check_words, check_order, check_light, check_picture)
+CHECKS = (
+    check_file,
+    check_talk,
+    check_mimed,
+    check_words,
+    check_order,
+    check_light,
+    check_picture,
+)
 
 
 def check(cut):

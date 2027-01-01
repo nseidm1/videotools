@@ -18,8 +18,15 @@ class List(unittest.TestCase):
     def test_both_forms_give_the_same_shots(self):
         plain = [{"name": "a", "seconds": 1.5}, {"name": "b", "seconds": 2, "grid": True}]
         edit = {"shots": [["a", 1.5, "a.mp4", 0], ["b", 2, ["a", "b", "c", "d"]]]}
-        self.assertEqual(list(self.load(plain)), list(self.load(edit)))
+        plain, listed = self.load(plain), self.load(edit)
+        self.assertEqual([shot[:3] for shot in plain], [shot[:3] for shot in listed])
         self.assertEqual(self.load(edit).length, 3.5)
+
+    def test_knows_the_clips_of_a_shot(self):
+        window = {"clip": "b.mp4", "from": 1.5}
+        listed = self.load([["a", 1, "a.mp4"], ["b", 2, ["still", window]], ["c", 1]])
+        clips = [shot.clips for shot in listed]
+        self.assertEqual(clips, [(("a.mp4", 0),), (("still", 0), ("b.mp4", 1.5)), ()])
 
     def test_names_the_shot_at_a_second(self):
         listed = shots.Shots([("a", 1.5), ("b", 2)])

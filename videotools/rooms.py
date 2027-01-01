@@ -100,7 +100,7 @@ def views(frames, shots, fps):
     """One view per shot, more for a long shot, four for a grid."""
     found = []
     start = 0.0
-    for name, seconds, grid in shots:
+    for name, seconds, grid, *_ in shots:
         pieces = 1 if grid else max(1, round(seconds / PIECE))
         for piece in range(pieces):
             begin = start + seconds * piece / pieces

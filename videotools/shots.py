@@ -7,11 +7,12 @@ from typing import NamedTuple
 
 
 class Shot(NamedTuple):
-    """One shot. `grid` means a picture of four windows."""
+    """One shot. `grid` means a picture of four windows, `clips` are (file, first second)."""
 
     name: str
     seconds: float
     grid: bool = False
+    clips: tuple = ()
 
 
 class Shots:
@@ -40,18 +41,32 @@ class Shots:
         return self.all[min(max(index, 0), len(self.all) - 1)].name
 
 
+def _clips(source):
+    """The files a shot shows, each with the second it begins at."""
+    found = []
+    for one in source if isinstance(source, list) else [source]:
+        if isinstance(one, dict) and one.get("clip"):
+            found.append((str(one["clip"]), float(one.get("from") or 0)))
+        elif isinstance(one, str):
+            found.append((one, 0.0))
+    return tuple(found)
+
+
 def _shot(item):
     if isinstance(item, dict):
-        return Shot(str(item["name"]), float(item["seconds"]), bool(item.get("grid")))
-    name, seconds, *source = item
-    return Shot(str(name), float(seconds), bool(source) and isinstance(source[0], list))
+        name, seconds, source = item["name"], item["seconds"], item.get("source")
+        return Shot(str(name), float(seconds), bool(item.get("grid")), _clips(source))
+    name, seconds, *rest = item
+    source = rest[0] if rest else None
+    return Shot(str(name), float(seconds), isinstance(source, list), _clips(source))
 
 
 def load(path):
     """Read a list of shots, or an edit list that keeps its shots under "shots".
 
     A shot is {"name": text, "seconds": number, "grid": true} or [name, seconds, source]; a source
-    that is itself a list stands for four windows.
+    that is itself a list stands for four windows. A source is a file, or {"clip": file, "from":
+    second}.
     """
     with open(path, encoding="utf-8") as file:
         found = json.load(file)
