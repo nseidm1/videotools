@@ -29,5 +29,7 @@ The tests need ffmpeg. They make their own clips, so there is no test data to do
    Add the opposite too: a clean clip in which it must find nothing.
 2. **`python -m unittest` and `npx prettier@3.10.1 --check .` passing.** Prettier formats the Markdown, JSON and YAML files.
 3. **No new dependency** where NumPy, ffmpeg or the standard library will do.
+4. **Tools only.** No films, prototypes, stories, sounds or pictures of a production. Keep them in a repository of their own
+   and call `videotools` from there. `tests/test_repository.py` fails when it finds some.
 
 Commit messages have a short title that says what is different, then a blank line, then why.
