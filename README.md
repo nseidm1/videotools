@@ -11,6 +11,7 @@
   <a href="#before-you-film-the-story">Story</a> ·
   <a href="#choose-the-best-take">Takes</a> ·
   <a href="#check-a-cut">Cut</a> ·
+  <a href="#from-one-cut-to-the-next">Next cut</a> ·
   <a href="#smooth-cuts-between-four-windows">Smooth cuts</a> ·
   <a href="#before-it-goes-out">Before it goes out</a> ·
   <a href="#blind-reviews">Blind reviews</a> ·
@@ -70,6 +71,9 @@ Quiet for 1.5 of 5.0 s, 1 long silences
 | `videotools takes TEXT TAKE ...`           | Ranks takes of a line; one with a wrong word is out                               |
 | `videotools lips SHEET SOUND BOX CLIP ...` | Finds the take whose lips are on the voice                                        |
 | `videotools moves VIDEO EDIT OUT`          | Turns the hard cuts of a film in four windows into smooth moves of a camera       |
+| `videotools joins VIDEO EDIT`              | Finds cuts that look like a fault: a ghost, a hop, a false zoom                   |
+| `videotools changes OLD EDIT NEW EDIT OUT` | Shows only what is different between two cuts, side by side                       |
+| `videotools notes VIDEO PAGE`              | Writes a page on which a person marks what should change, right on the film       |
 | `videotools voices REF TAKE ...`           | Sorts takes of a line by how close their voice is to a reference                  |
 | `videotools align OLD NEW [OUT]`           | Lays a new version of a picture exactly over the old one                          |
 | `videotools noises SOUND ...`              | Finds the event in a recorded noise, its peaks, and where to cut it               |
@@ -183,6 +187,32 @@ more files beside it say what should be there:
 With `--old last.mp4 last.json`, whatever you accepted in the last cut is only counted, so that the list holds what is new. To
 see the conversation alone, with numbers for each line, use `videotools talk edit.json talk.json`.
 
+### Cuts that look like a fault
+
+`videotools joins film.mp4 edit.json` finds three kinds of cuts that a viewer takes for a broken picture:
+
+- a **ghost**: a fade while the figure stands differently before and after, so it is seen twice, half transparent
+- a **hop**: the view stays, and a part of it jumps
+- a **zoom**: nearly the same view, a little larger or smaller
+
+It plans the moves described [below](#smooth-cuts-between-four-windows) without drawing them. `videotools cut` runs it too.
+
+## From one cut to the next
+
+`videotools notes film.mp4 notes.html --edit edit.json` writes a page to open in a browser. Stop the film, drag a box round the
+place, type what should change. "Copy all notes" gives a line for each, with second, shot and box:
+
+```text
+  13.42  [answer]  box 0.42,0.31,0.58,0.66  the sleeve flickers
+```
+
+The box fits `videotools sheet --crop`, so the place can be looked at picture by picture at once. The page sends nothing
+anywhere, and keeps the notes in the browser.
+
+`videotools changes old.mp4 old.json new.mp4 new.json changes.mp4` writes a film of only what is different, old on the left, new
+on the right, and lists the seconds. It goes by the names of the shots, so a shot that became longer does not make everything
+behind it count as new. It compares the pictures; a changed sound alone is not found.
+
 ## Smooth cuts between four windows
 
 `videotools moves film.mp4 edit.json smooth.mp4` is for a film that plays in a video call. It hangs the four windows on a wall:
@@ -199,6 +229,9 @@ short fade. The film keeps its length and its sound, so every word stays on its 
 The windows are 0 and 1 above, 2 and 3 below. A shot with four sources needs no entry. `moves` is for exceptions, by the shot
 that comes in: `"cut"` leaves the cut hard, and three numbers push into the part of the last picture that the new one shows
 (left, top and width, from 0 to 1). Run `videotools cut` on the film before the moves, because a move looks like a jump to it.
+
+With `--keep FOLDER` the drawn moves are stored without loss. The next cut draws only those whose pictures have changed, and the
+result is the same to the last bit. The folder can be emptied at any time.
 
 ## Before it goes out
 
@@ -265,6 +298,11 @@ They run on the Mac itself. The first use of `word-times` in a language may make
 - [Reviewing a video on paper](docs/reviewing.md): how to read a sheet, and how to test a reviewer
 - [Human timing in generated video](docs/human-timing.md): what made our generated characters react like people
 - [Contributing](CONTRIBUTING.md)
+
+## Thanks
+
+[OpenFilm](https://github.com/openfilm/openfilm) gave the idea to keep finished pieces under a fingerprint, to look only at what
+has changed, and to collect notes on the picture itself. The code here is our own.
 
 ## License
 

@@ -5,9 +5,11 @@ wall, and it zooms out to all four and back into one. A cut inside one window be
 Nothing changes its place in time, so the sound stays as it is.
 """
 
+import hashlib
 import json
 import os
 import subprocess
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import NamedTuple
@@ -221,8 +223,56 @@ def _remember(wall, picture, shot, windows):
     return wall
 
 
-def apply(pictures, moves, listed, windows, fps):
-    """The same number of pictures, with the moves in them."""
+class Kept:
+    """Moves that were drawn before, in a folder, without any loss.
+
+    The name of a file is a fingerprint of everything its pictures depend on: the pictures before
+    and after the cut, the windows on the wall, the move and this program. So nothing old is ever
+    shown by mistake, and the folder may be emptied at any time.
+    """
+
+    def __init__(self, folder):
+        self.folder = Path(folder)
+        self.folder.mkdir(parents=True, exist_ok=True)
+        self.program = Path(__file__).read_bytes()
+        self.used = 0
+
+    def file(self, move, pictures, wall):
+        """Where the pictures of this move are, or would be."""
+        name = hashlib.sha256(self.program)
+        name.update(repr((move.kind, move.half, move.before, move.after)).encode())
+        for picture in [*pictures, *(wall if move.kind == "glide" else ())]:
+            name.update(repr(picture.shape).encode())
+            name.update(np.ascontiguousarray(picture))
+        return self.folder / f"move-{name.hexdigest()[:32]}.mkv"
+
+    def load(self, file, count, shape):
+        """The pictures, or None when they are not there or not complete."""
+        if not file.exists():
+            return None
+        try:
+            raw = ffmpeg.run("ffmpeg", "-i", file, "-f", "rawvideo", "-pix_fmt", "rgb24", "-")
+        except ffmpeg.MediaError:
+            return None
+        if len(raw) != count * int(np.prod(shape)):
+            return None
+        self.used += 1
+        return list(np.frombuffer(raw, np.uint8).reshape(count, *shape))
+
+    def save(self, file, pictures):
+        """Keep the pictures. The file gets its name when it is complete."""
+        height, width = pictures[0].shape[:2]
+        source = ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{width}x{height}", "-i", "-"]
+        coder = ["-c:v", "libx264rgb", "-preset", "ultrafast", "-qp", 0]
+        with tempfile.TemporaryDirectory(dir=self.folder) as folder:
+            new = Path(folder) / "new.mkv"
+            stream = b"".join(picture.tobytes() for picture in pictures)
+            ffmpeg.run("ffmpeg", "-y", *source, *coder, new, stdin=stream)
+            new.replace(file)
+
+
+def apply(pictures, moves, listed, windows, fps, keep=None):
+    """The same number of pictures, with the moves in them. `keep` is a `Kept` or None."""
     starts = {round(start * fps): shot for shot, start in zip(listed, listed.starts)}
     wall, shot, last, kept = None, None, None, []
     waiting = iter(moves)
@@ -242,6 +292,12 @@ def apply(pictures, moves, listed, windows, fps):
             if len(kept) < count:
                 continue
             # Over the cut each shot holds its last or first picture.
+            file = keep.file(move, kept, wall) if keep else None
+            drawn = keep.load(file, count, picture.shape) if keep else None
+            if drawn:
+                yield from drawn
+                move, kept = next(waiting, None), []
+                continue
             old, new = kept[move.half - 1], kept[move.half]
             jobs = [
                 pool.submit(
@@ -254,7 +310,10 @@ def apply(pictures, moves, listed, windows, fps):
                 )
                 for k, one in enumerate(kept)
             ]
-            yield from (job.result() for job in jobs)
+            drawn = [job.result() for job in jobs]
+            if keep:
+                keep.save(file, drawn)
+            yield from drawn
             move, kept = next(waiting, None), []
     yield from kept
 
@@ -272,8 +331,11 @@ def _read(video, width, height):
             yield np.frombuffer(raw, np.uint8).reshape(height, width, 3)
 
 
-def write(video, edit, output):
-    """Write `video` with a move at every cut, and return the moves."""
+def write(video, edit, output, keep=None):
+    """Write `video` with a move at every cut, and return the moves.
+
+    With a `Kept` in `keep`, moves that were drawn before are not drawn again.
+    """
     if Path(video).resolve() == Path(output).resolve():
         raise ValueError("The output must be a different file from the input.")
     listed = shots.load(edit)
@@ -292,7 +354,7 @@ def write(video, edit, output):
     command += ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"]
     command += ["-movflags", "+faststart", str(output)]
     with subprocess.Popen(command, stdin=subprocess.PIPE) as process:
-        for picture in apply(_read(video, width, height), moves, listed, windows, fps):
+        for picture in apply(_read(video, width, height), moves, listed, windows, fps, keep):
             process.stdin.write(picture.tobytes())
         process.stdin.close()
         if process.wait():

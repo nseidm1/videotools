@@ -24,4 +24,4 @@ packages = ["videotools"]
 version = { attr = "videotools.__version__" }
 
 [tool.setuptools.package-data]
-videotools = ["prompts/*.md", "prompts/*.txt"]
+videotools = ["notes.html", "prompts/*.md", "prompts/*.txt"]

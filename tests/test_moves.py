@@ -119,6 +119,36 @@ class Film(unittest.TestCase):
         steps = [apart(one, two) for one, two in zip(after, after[1:])]
         self.assertLess(max(steps), 0.4 * apart(single(0), single(1)))
 
+    def test_drawn_moves_are_used_again(self):
+        windows = {"a": 0, "b": 3}
+        listed = shots.Shots([("a", 2), ("b", 2)])
+        film = [single(0)] * 48 + [single(3)] * 48
+        made = moves.plan(listed, windows, {}, FPS)
+
+        def draw(pictures, keep):
+            return np.stack(list(moves.apply(iter(pictures), made, listed, windows, FPS, keep)))
+
+        with tempfile.TemporaryDirectory() as folder:
+            first = moves.Kept(folder)
+            plain = draw(film, None)
+            self.assertTrue(np.array_equal(draw(film, first), plain))
+            self.assertEqual((first.used, len(list(Path(folder).iterdir()))), (0, 1))
+            second = moves.Kept(folder)
+            self.assertTrue(np.array_equal(draw(film, second), plain))
+            self.assertEqual(second.used, 1)
+            # One other picture beside the cut, and the old move is not good any more.
+            changed = film.copy()
+            changed[47] = single(1)
+            third = moves.Kept(folder)
+            self.assertTrue(np.array_equal(draw(changed, third), draw(changed, None)))
+            self.assertEqual(third.used, 0)
+            # A file that broke off is drawn again.
+            for file in Path(folder).iterdir():
+                file.write_bytes(file.read_bytes()[:2000])
+            fourth = moves.Kept(folder)
+            self.assertTrue(np.array_equal(draw(film, fourth), plain))
+            self.assertEqual(fourth.used, 0)
+
     def test_the_whole_command(self):
         with tempfile.TemporaryDirectory() as folder:
             video, edit = Path(folder) / "film.mp4", Path(folder) / "edit.json"

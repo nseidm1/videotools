@@ -14,7 +14,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from videotools import delivery, ffmpeg, glitches, rooms, shots, talk, words
+from videotools import delivery, ffmpeg, glitches, joins, rooms, shots, talk, words
 
 LOUDNESS = (-16.0, -13.0)  # LUFS, for a film that is watched on a phone
 PEAK = -1.0  # dB
@@ -287,6 +287,13 @@ def check_picture(cut):
             yield Finding("LOOK", "picture", cut.shots.starts[i], shot.name, text)
 
 
+def check_joins(cut):
+    """Two poses laid over each other, hops and false zooms at the cuts, as `joins` finds them."""
+    planned = joins.kinds(cut.edit, cut.shots, cut.fps)
+    for fault, second, name, join in joins.find(cut.frames, cut.shots, cut.fps, planned):
+        yield Finding("LOOK", "join", second, name, joins.explain(fault, join))
+
+
 CHECKS = (
     check_file,
     check_talk,
@@ -295,6 +302,7 @@ CHECKS = (
     check_order,
     check_light,
     check_picture,
+    check_joins,
 )
 
 

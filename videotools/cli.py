@@ -6,12 +6,15 @@ import sys
 from videotools import (
     __version__,
     align,
+    changes,
     cut,
     delivery,
     glitches,
+    joins,
     lips,
     moves,
     noises,
+    notes,
     review,
     rooms,
     sheet,
@@ -62,10 +65,31 @@ def _shrink(args):
 
 
 def _moves(args):
-    made = moves.write(args.video, args.edit, args.output)
+    keep = moves.Kept(args.keep) if args.keep else None
+    made = moves.write(args.video, args.edit, args.output, keep)
     for move in made:
         print(f"{move.cut:6}  {move.kind:6}{2 * move.half:3} frames")
-    print(f"{args.output}: {len(made)} moves")
+    print(f"{args.output}: {len(made)} moves" + (f", {keep.used} drawn before" if keep else ""))
+    return 0
+
+
+def _joins(args):
+    text, found = joins.report(args.video, args.edit)
+    print(text)
+    return 1 if found else 0
+
+
+def _changes(args):
+    old, new = (args.old, args.old_edit), (args.new, args.new_edit)
+    found, fps = changes.write(old, new, args.output)
+    print(changes.describe(found, fps, shots.load(args.new_edit)))
+    print(args.output if found else "No film was written.")
+    return 0
+
+
+def _notes(args):
+    notes.write(args.video, args.page, args.edit)
+    print(f"{args.page}: open it in a browser")
     return 0
 
 
@@ -232,6 +256,23 @@ def parser():
     one.add_argument("video")
     one.add_argument("edit", help='the edit list, with "windows": {"shot": 0 to 3}')
     one.add_argument("output")
+    one.add_argument("--keep", metavar="FOLDER", help="reuse the moves of the last cut from here")
+
+    one = add("joins", _joins, "find cuts that look like a fault: a ghost, a hop, a false zoom")
+    one.add_argument("video", help="the film with hard cuts, before `videotools moves`")
+    one.add_argument("edit", help='the edit list, with "windows" when there will be moves')
+
+    one = add("changes", _changes, "show only what is different between two cuts, side by side")
+    one.add_argument("old")
+    one.add_argument("old_edit", help="the edit list or the shots of the old film")
+    one.add_argument("new")
+    one.add_argument("new_edit", help="the same of the new film")
+    one.add_argument("output", help="the film to write, old on the left, new on the right")
+
+    one = add("notes", _notes, "write a page to mark on the film what should change")
+    one.add_argument("video")
+    one.add_argument("page", help="the .html to write")
+    one.add_argument("--edit", help="the edit list or the shots, to name the shot of a note")
 
     one = add("review", _review, "ask isolated reviewers about the sheets (needs Claude Code)")
     one.add_argument("folder", help="a folder written by `videotools timeline`")

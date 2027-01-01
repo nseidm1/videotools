@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Notes</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font:
+          16px/1.45 system-ui,
+          sans-serif;
+        background: #16181b;
+        color: #e9eaec;
+      }
+      body {
+        margin: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 22rem;
+        gap: 1.25rem;
+        padding: 1.25rem;
+      }
+      @media (max-width: 60rem) {
+        body {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      h1 {
+        font-size: 1.1rem;
+        margin: 0 0 0.75rem;
+      }
+      #stage {
+        position: relative;
+        cursor: crosshair;
+        touch-action: none;
+        line-height: 0;
+      }
+      video {
+        width: 100%;
+        max-height: 76vh;
+        background: #000;
+      }
+      #box {
+        position: absolute;
+        border: 2px solid #ffd23f;
+        box-shadow: 0 0 0 1px #000;
+        pointer-events: none;
+      }
+      #bar,
+      form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+        margin-top: 0.75rem;
+      }
+      #time {
+        flex: 1 1 100%;
+        accent-color: #ffd23f;
+      }
+      #now {
+        font-variant-numeric: tabular-nums;
+        margin-left: auto;
+      }
+      button,
+      input[type='text'] {
+        font: inherit;
+        color: inherit;
+        background: #2a2e33;
+        border: 1px solid #4a5058;
+        border-radius: 0.4rem;
+        padding: 0.4rem 0.8rem;
+      }
+      button {
+        cursor: pointer;
+      }
+      button.main {
+        background: #ffd23f;
+        border-color: #ffd23f;
+        color: #16181b;
+      }
+      :focus-visible {
+        outline: 2px solid #8ec5ff;
+        outline-offset: 2px;
+      }
+      #text {
+        flex: 1;
+        min-width: 12rem;
+      }
+      ol {
+        list-style: none;
+        margin: 0 0 1rem;
+        padding: 0;
+      }
+      li {
+        display: flex;
+        gap: 0.5rem;
+        align-items: start;
+        margin-bottom: 0.5rem;
+      }
+      li button:first-child {
+        flex: 1;
+        text-align: left;
+        overflow-wrap: anywhere;
+      }
+      small {
+        color: #aeb4bc;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="title"></h1>
+      <div id="stage">
+        <video id="film" preload="auto" playsinline></video>
+        <div id="box" hidden></div>
+      </div>
+      <div id="bar">
+        <input id="time" type="range" min="0" step="0.01" value="0" aria-label="Second" />
+        <button id="play" type="button">Play</button>
+        <button id="back" type="button">Frame back</button>
+        <button id="on" type="button">Frame on</button>
+        <span id="now"></span>
+      </div>
+      <form id="form">
+        <input id="text" type="text" autocomplete="off" placeholder="What should change here?" aria-label="Note" />
+        <button class="main">Add note</button>
+      </form>
+      <p>
+        <small
+          >Drag over the picture to mark a place. Space plays and stops, the arrow keys go one frame back or on.</small
+        >
+      </p>
+    </main>
+    <aside>
+      <h1>Notes</h1>
+      <ol id="list"></ol>
+      <button id="copy" type="button" class="main">Copy all notes</button>
+      <p><small id="state" role="status"></small></p>
+    </aside>
+    <script id="data" type="application/json">
+      {{DATA}}
+    </script>
+    <script>
+      const data = JSON.parse(document.getElementById('data').textContent);
+      const get = (id) => document.getElementById(id);
+      const [film, stage, box, time, list, text] = ['film', 'stage', 'box', 'time', 'list', 'text'].map(get);
+      const key = `notes:${location.pathname}:${data.title}`;
+      let notes = [];
+      let marked = null;
+      let from = null;
+      try {
+        notes = JSON.parse(localStorage.getItem(key)) || [];
+      } catch {
+        notes = [];
+      }
+
+      const shot = (second) => data.shots.filter(([, start]) => start <= second + 0.001).pop()?.[0] || '';
+      // The same order as the boxes of `videotools sheet --crop`.
+      const line = (note) =>
+        [
+          note.second.toFixed(2).padStart(7),
+          note.shot && `[${note.shot}]`,
+          note.box && `box ${note.box.map((part) => part.toFixed(2)).join(',')}`,
+          note.text,
+        ]
+          .filter(Boolean)
+          .join('  ');
+
+      function mark(area) {
+        marked = area;
+        box.hidden = !area;
+        if (!area) return;
+        const [left, top, right, bottom] = area.map((part) => part * 100);
+        box.style.cssText = `left:${left}%;top:${top}%;width:${right - left}%;height:${bottom - top}%`;
+      }
+
+      function go(second) {
+        film.pause();
+        film.currentTime = Math.min(Math.max(second, 0), film.duration || 0);
+      }
+
+      // A little behind the start of a frame, so that rounding never shows the one before it.
+      const step = (count) => go((Math.floor(film.currentTime * data.fps + 0.01) + count + 0.2) / data.fps);
+
+      function show() {
+        const second = film.currentTime;
+        time.value = second;
+        get('now').textContent = `${second.toFixed(2)} s  ${shot(second)}`;
+      }
+
+      function draw() {
+        notes.sort((one, two) => one.second - two.second);
+        list.replaceChildren(
+          ...notes.map((note) => {
+            const item = document.createElement('li');
+            const open = document.createElement('button');
+            const remove = document.createElement('button');
+            open.type = remove.type = 'button';
+            open.textContent = line(note).trim();
+            open.onclick = () => {
+              go(note.second);
+              mark(note.box);
+            };
+            remove.textContent = 'Delete';
+            remove.onclick = () => {
+              notes = notes.filter((other) => other !== note);
+              draw();
+            };
+            item.append(open, remove);
+            return item;
+          }),
+        );
+        get('copy').disabled = !notes.length;
+        try {
+          localStorage.setItem(key, JSON.stringify(notes));
+        } catch {
+          get('state').textContent = 'This browser does not keep the notes. Copy them before you close the page.';
+        }
+      }
+
+      const place = (event) => {
+        const area = film.getBoundingClientRect();
+        const part = (value) => Math.min(Math.max(value, 0), 1);
+        return [part((event.clientX - area.left) / area.width), part((event.clientY - area.top) / area.height)];
+      };
+      stage.onpointerdown = (event) => {
+        film.pause();
+        from = place(event);
+        stage.setPointerCapture(event.pointerId);
+        mark(null);
+      };
+      stage.onpointermove = (event) => {
+        if (!from) return;
+        const to = place(event);
+        const area = [0, 1].map((i) => Math.min(from[i], to[i])).concat([0, 1].map((i) => Math.max(from[i], to[i])));
+        mark(area[2] - area[0] > 0.01 && area[3] - area[1] > 0.01 ? area : null);
+      };
+      stage.onpointerup = stage.onpointercancel = () => {
+        if (from) text.focus();
+        from = null;
+      };
+
+      get('form').onsubmit = (event) => {
+        event.preventDefault();
+        if (!text.value.trim()) return;
+        const second = film.currentTime;
+        notes.push({ second, shot: shot(second), box: marked, text: text.value.trim() });
+        text.value = '';
+        mark(null);
+        draw();
+      };
+      get('copy').onclick = async () => {
+        const all = [data.title, ...notes.map(line)].join('\n');
+        try {
+          await navigator.clipboard.writeText(all);
+          get('state').textContent = 'Copied. Paste them into your message.';
+        } catch {
+          prompt('Copy these notes:', all);
+        }
+      };
+      get('play').onclick = () => (film.paused ? film.play() : film.pause());
+      get('back').onclick = () => step(-1);
+      get('on').onclick = () => step(1);
+      time.oninput = () => go(Number(time.value));
+      film.onplay = () => {
+        get('play').textContent = 'Stop';
+        mark(null);
+      };
+      film.onpause = () => (get('play').textContent = 'Play');
+      film.onloadedmetadata = () => {
+        time.max = film.duration;
+        show();
+      };
+      film.ontimeupdate = film.onseeked = show;
+      film.onerror = () => (get('state').textContent = `The film was not found: ${decodeURI(data.source)}`);
+      document.onkeydown = (event) => {
+        if (/^(INPUT|BUTTON)$/.test(event.target.tagName)) return;
+        const act = { ' ': get('play').onclick, ArrowLeft: () => step(-1), ArrowRight: () => step(1) }[event.key];
+        if (!act) return;
+        event.preventDefault();
+        act();
+      };
+
+      document.title = `Notes: ${data.title}`;
+      get('title').textContent = data.title;
+      film.src = data.source;
+      draw();
+    </script>
+  </body>
+</html>
