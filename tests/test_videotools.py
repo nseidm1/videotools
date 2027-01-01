@@ -79,6 +79,14 @@ class Clips(unittest.TestCase):
         self.assertEqual(cli.main(["silence", str(self.clip)]), 0)
         self.assertEqual(cli.main(["silence", str(self.folder / "missing.mp4")]), 2)
 
+    def test_colors_are_read_exactly(self):
+        path = self.clip.with_name("plain.mp4")
+        plain = np.full((96, 128, 3), (184, 178, 185), np.uint8).tobytes()
+        source = ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "128x96", "-i", "-"]
+        ffmpeg.run("ffmpeg", "-y", *source, "-crf", 4, "-pix_fmt", "yuv420p", path, stdin=plain)
+        found = ffmpeg.frames(path, 128, 96).mean((0, 1, 2))
+        self.assertLess(abs(found - (184, 178, 185)).max(), 1.6)
+
 
 class Glitches(unittest.TestCase):
     def setUp(self):

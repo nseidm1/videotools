@@ -62,7 +62,8 @@ def frames(path, width, height, fps=None, start=0.0, count=None, gray=False, box
     """
     # round=up picks the frame that is on screen at each moment, not the nearest one.
     chain = ([f"fps={fps}:round=up"] if fps else []) + ([_crop(box)] if box else [])
-    chain += [f"scale={width}:{height}:flags=area"]
+    # Without exact rounding, ffmpeg turns most clips into RGB about two levels too dark.
+    chain += [f"scale={width}:{height}:flags=area+accurate_rnd+full_chroma_int"]
     seek = ["-ss", f"{start:.3f}"] if start else []
     limit = ["-frames:v", count] if count else []
     pixels = "gray" if gray else "rgb24"
