@@ -11,6 +11,7 @@ from videotools import (
     changes,
     cut,
     delivery,
+    extend,
     glitches,
     joins,
     lips,
@@ -67,6 +68,13 @@ def _shrink(args):
     size = shrink.write(args.video, args.output, args.size, args.height)
     print(f"{args.output}: {size:.1f} MiB")
     return 0 if size <= args.size else 1
+
+
+def _extend(args):
+    joints = extend.join(args.takes, args.output, args.overlap, args.soft)
+    text, found = extend.report(joints, args.most)
+    print(text)
+    return 1 if found else 0
 
 
 def _moves(args):
@@ -391,6 +399,15 @@ def parser():
     one.add_argument("box", type=_box, help="the mouth as left,top,right,bottom from 0 to 1")
     one.add_argument("clips", nargs="+")
     one.add_argument("--early", type=int, default=0, help="move the voice earlier, in pictures")
+
+    one = add("extend", _extend, "join takes that go on from each other into one long take")
+    one.add_argument("output", help="the .mp4 to write")
+    one.add_argument("takes", nargs="+", help="each starts with the last frames of the one before")
+    one.add_argument("--overlap", type=_positive(int), default=25, help="shared frames (25)")
+    one.add_argument("--soft", type=_positive(int), default=12, help="frames of the blend (12)")
+    one.add_argument(
+        "--most", type=_positive(float), default=2, help="a jump is more than this (2)"
+    )
 
     one = add("soften", _soften, "make a mouth that opens too wide open less")
     one.add_argument("clip")

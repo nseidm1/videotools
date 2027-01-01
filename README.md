@@ -74,6 +74,7 @@ Quiet for 1.5 of 5.0 s, 1 long silences
 | `videotools takes TEXT TAKE ...`           | Ranks takes of a line; one with a wrong word is out                                 |
 | `videotools lips SHEET SOUND BOX CLIP ...` | Finds the take whose lips are on the voice                                          |
 | `videotools soften CLIP BOX OUTPUT`        | Makes a mouth that opens too wide open less, and keeps the rest of the picture      |
+| `videotools extend OUT TAKE ...`           | Joins takes that go on from each other into one long take, and measures every joint |
 | `videotools moves VIDEO EDIT OUT`          | Turns the hard cuts of a film in four windows into smooth moves of a camera         |
 | `videotools joins VIDEO EDIT`              | Finds cuts that look like a fault: a ghost, a hop, a false zoom                     |
 | `videotools changes OLD EDIT NEW EDIT OUT` | Shows only what is different between two cuts, side by side                         |
@@ -167,6 +168,12 @@ voice, picture by picture.
 lifts the lower lip in the pictures where the mouth is widest, lets the chin even that out, and leaves small movements and the
 rest of the picture alone. `--most 0.5` allows about half of the widest opening. Look at the result: where a tongue fills the
 mouth, less than that makes it bulge.
+
+`videotools extend long.mp4 part-1.mp4 part-2.mp4` is for a shot that is longer than your video model can make at once. Let the
+model start each part from the last 25 frames of the part before, with their movement and not only a still picture. The command
+blends the parts inside those shared frames, picture and sound, and says how large the step at every joint is next to the usual
+step between two frames. It exits with 1 when one is more than twice the usual (`--most`). Such a joint is best hidden behind a
+cut to something else. Parts that do not share their frames are refused.
 
 `videotools noises door.wav rain.wav` finds the event in a recording: its peaks, and a cut around it that keeps the end of the
 sound. An even noise, such as rain, is used as a whole. With the macOS helper `sound-tags` it also says what the sound is
