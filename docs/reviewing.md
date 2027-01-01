@@ -39,6 +39,25 @@ knew the story.
 
 This is one film and a handful of reviewers. Take it as a reason to run your own test, not as a benchmark.
 
+## Where viewers would leave: the `hold` question
+
+`--kind hold` asks for a number from 0 to 10 for every five seconds, the seconds people would go back to, and the second they
+would leave. `review.parse_hold` turns an answer into numbers.
+
+We tested it against the curve of most replayed parts that video sites show. Films, pass mark and chance test were written
+down before the first answer. Two reviewers saw each of 20 short story films from one to three minutes, as one frame every one
+or two seconds with the spoken words, without title or sound.
+
+| Compared with the real curve, less the usual curve of other films | Result      | Needed | Random shifts that do as well |
+| ----------------------------------------------------------------- | ----------- | ------ | ----------------------------- |
+| Rank correlation of the numbers, mean of 20 films                 | +0.28       | +0.20  | fewer than 1 in 1,000         |
+| The same without the last fifth, where credits and adverts are    | +0.23       | none   | fewer than 1 in 1,000         |
+| Place of the three seconds to go back to, 50 is chance            | 62nd of 100 | none   | fewer than 1 in 1,000         |
+
+Read it for what it is. The link is real but modest: in 4 of the 20 films it pointed the wrong way. It compares stretches
+inside one film and says nothing about whether one film is better than another. Replayed is also not the same as watched to the
+end. Use it to choose which stretch to work on first, and ask the same question again after the change.
+
 ## Keeping a reviewer blind
 
 Our first run of that test looked much better: three of three for the scream. It was worthless. The reviewers had been started

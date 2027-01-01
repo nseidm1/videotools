@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 PROMPTS = Path(__file__).parent / "prompts"
-KINDS = ("timing", "meaning")
+KINDS = ("timing", "meaning", "hold")
 
 
 @dataclass
@@ -63,6 +63,20 @@ def judge(answer, seen, opened, files, leaks):
     if missed:
         return f"it did not open {', '.join(missed)}"
     return "" if answer else "it gave no answer"
+
+
+def parse_hold(text):
+    """Read a `hold` answer: the pull of every stretch as (start, end, 0 to 10) and the seconds."""
+    line = {}
+    for name, rest in re.findall(r"^\W*([A-Z]{4,})\W*:\W*?(.*)$", text, re.MULTILINE):
+        line.setdefault(name, rest)
+    number = r"(\d+(?:\.\d+)?)"
+    stretches = re.findall(rf"{number}\s*[-\u2013]\s*{number}\s*=\s*{number}", line.get("PULL", ""))
+    again = re.split(r"[(;]", line.get("AGAIN", ""))[0]
+    return {
+        "pull": [tuple(float(part) for part in stretch) for stretch in stretches],
+        "again": [float(second) for second in re.findall(number, again)][:3],
+    }
 
 
 def _run(prompt, model, *options, folder):

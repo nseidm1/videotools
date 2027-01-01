@@ -134,7 +134,17 @@ class Reviews(unittest.TestCase):
     def test_no_answer_is_caught(self):
         self.assertIn("no answer", self.problem(self.transcript("sheet-01.jpg", answer="")))
 
-    def test_both_questions_ship_with_the_package(self):
+    def test_a_hold_answer_becomes_numbers(self):
+        answer = "**FIRST:** STAY\nPULL: 0-5=6, 5\u201310 = 3.5\n"
+        answer += "- AGAIN: 7, 2.5, 9 (the fall at 4)\n"
+        found = review.parse_hold(answer)
+        self.assertEqual(found["pull"], [(0, 5, 6), (5, 10, 3.5)])
+        self.assertEqual(found["again"], [7, 2.5, 9])
+
+    def test_an_answer_without_numbers_gives_none(self):
+        self.assertEqual(review.parse_hold("I liked it."), {"pull": [], "again": []})
+
+    def test_all_questions_ship_with_the_package(self):
         for kind in review.KINDS:
             self.assertTrue((review.PROMPTS / f"{kind}.md").read_text(encoding="utf-8"))
 

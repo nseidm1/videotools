@@ -271,6 +271,7 @@ side.
 videotools timeline film.mp4 sheets/
 videotools review sheets/ --kind timing     # what drags, what would no real person do?
 videotools review sheets/ --kind meaning    # what does a stranger not understand?
+videotools review sheets/ --kind hold       # where would viewers leave, and what would they see again?
 ```
 
 A reviewer who has heard your opinion repeats it. Each one here is therefore a separate process in an empty folder: no project
@@ -282,7 +283,8 @@ videotools review sheets/ --leak "too slow" --leak "the closet"
 ```
 
 **Use the reviewers to find faults, not to approve a video.** In our own test they pointed at real problems nobody had
-mentioned, and missed some that a person had seen at once. [docs/reviewing.md](docs/reviewing.md) has the numbers, and shows how
+mentioned, and missed some that a person had seen at once. `hold` is the exception that passed a test against real viewers: it
+shows which stretch of a film is its weakest, not whether the film is good. [docs/reviewing.md](docs/reviewing.md) has the numbers, and shows how
 to test a reviewer before you rely on it.
 
 ## macOS helpers
