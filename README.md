@@ -57,29 +57,31 @@ Quiet for 1.5 of 5.0 s, 1 long silences
 
 ## Commands
 
-| Command                                    | What it does                                                                      |
-| ------------------------------------------ | --------------------------------------------------------------------------------- |
-| `videotools timeline VIDEO FOLDER`         | Writes sheets with frame, second, loudness and words, plus a list of silences     |
-| `videotools silence VIDEO`                 | Lists the stretches in which nothing is heard                                     |
-| `videotools glitches VIDEO`                | Finds single wrong frames and frozen stretches; exits with 1 when it finds any    |
-| `videotools sheet SHEET FILE ...`          | Puts moments of clips on one sheet, a row each, or pictures of any size and shape |
-| `videotools shrink VIDEO OUT --size`       | Fits a video under a size in MiB with a two-pass encode, for a chat or a phone    |
-| `videotools review FOLDER`                 | Asks isolated reviewers what is wrong with the timing or what they do not follow  |
-| `videotools story TABLE`                   | Checks a table of beats for missing reasons, set-ups and pay-offs                 |
-| `videotools cut VIDEO EDIT`                | Checks a finished cut for everything at once, with shot and second                |
-| `videotools talk EDIT LINES`               | Measures waits, pauses, speed and loudness of every spoken line                   |
-| `videotools takes TEXT TAKE ...`           | Ranks takes of a line; one with a wrong word is out                               |
-| `videotools lips SHEET SOUND BOX CLIP ...` | Finds the take whose lips are on the voice                                        |
-| `videotools soften CLIP BOX OUTPUT`        | Makes a mouth that opens too wide open less, and keeps the rest of the picture    |
-| `videotools moves VIDEO EDIT OUT`          | Turns the hard cuts of a film in four windows into smooth moves of a camera       |
-| `videotools joins VIDEO EDIT`              | Finds cuts that look like a fault: a ghost, a hop, a false zoom                   |
-| `videotools changes OLD EDIT NEW EDIT OUT` | Shows only what is different between two cuts, side by side                       |
-| `videotools notes VIDEO PAGE`              | Writes a page on which a person marks what should change, right on the film       |
-| `videotools voices REF TAKE ...`           | Sorts takes of a line by how close their voice is to a reference                  |
-| `videotools align OLD NEW [OUT]`           | Lays a new version of a picture exactly over the old one                          |
-| `videotools noises SOUND ...`              | Finds the event in a recorded noise, its peaks, and where to cut it               |
-| `videotools rooms VIDEO SHOTS`             | Finds shots in which the same place suddenly has another light                    |
-| `videotools delivery VIDEO`                | Checks a finished file for flashes, black ends, gaps, clicks and clipped sound    |
+| Command                                    | What it does                                                                       |
+| ------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `videotools timeline VIDEO FOLDER`         | Writes sheets with frame, second, loudness and words, plus a list of silences      |
+| `videotools silence VIDEO`                 | Lists the stretches in which nothing is heard                                      |
+| `videotools glitches VIDEO`                | Finds single wrong frames and frozen stretches; exits with 1 when it finds any     |
+| `videotools sheet SHEET FILE ...`          | Puts moments of clips on one sheet, a row each, or pictures of any size and shape  |
+| `videotools shrink VIDEO OUT --size`       | Fits a video under a size in MiB with a two-pass encode, for a chat or a phone     |
+| `videotools review FOLDER`                 | Asks isolated reviewers what is wrong with the timing or what they do not follow   |
+| `videotools story TABLE`                   | Checks a table of beats for missing reasons, set-ups and pay-offs                  |
+| `videotools board TABLE FOLDER`            | Lays a story out as cards with second, length and words, before anything is filmed |
+| `videotools rubric RUBRIC`                 | Asks readers your own questions, and learns which of them can be trusted           |
+| `videotools cut VIDEO EDIT`                | Checks a finished cut for everything at once, with shot and second                 |
+| `videotools talk EDIT LINES`               | Measures waits, pauses, speed and loudness of every spoken line                    |
+| `videotools takes TEXT TAKE ...`           | Ranks takes of a line; one with a wrong word is out                                |
+| `videotools lips SHEET SOUND BOX CLIP ...` | Finds the take whose lips are on the voice                                         |
+| `videotools soften CLIP BOX OUTPUT`        | Makes a mouth that opens too wide open less, and keeps the rest of the picture     |
+| `videotools moves VIDEO EDIT OUT`          | Turns the hard cuts of a film in four windows into smooth moves of a camera        |
+| `videotools joins VIDEO EDIT`              | Finds cuts that look like a fault: a ghost, a hop, a false zoom                    |
+| `videotools changes OLD EDIT NEW EDIT OUT` | Shows only what is different between two cuts, side by side                        |
+| `videotools notes VIDEO PAGE`              | Writes a page on which a person marks what should change, right on the film        |
+| `videotools voices REF TAKE ...`           | Sorts takes of a line by how close their voice is to a reference                   |
+| `videotools align OLD NEW [OUT]`           | Lays a new version of a picture exactly over the old one                           |
+| `videotools noises SOUND ...`              | Finds the event in a recorded noise, its peaks, and where to cut it                |
+| `videotools rooms VIDEO SHOTS`             | Finds shots in which the same place suddenly has another light                     |
+| `videotools delivery VIDEO`                | Checks a finished file for flashes, black ends, gaps, clicks and clipped sound     |
 
 `videotools COMMAND --help` lists the options. The commands that look for faults exit with 1 when they find any, and with 2 when
 they could not run.
@@ -127,6 +129,22 @@ reaches, `joke:Ada`. It has to reach three people, everybody in the cast, and th
 
 The readers of `--read` are the isolated reviewers from [below](#blind-reviews), with only the bare script in front of them. A
 line for which they find no reason needs one on the page.
+
+### A board, before anything is drawn or filmed
+
+`videotools board` lays the film out as cards: a picture if you have one, a text card if you do not, each with the second at
+which it begins, its length and its words. A `?` guesses the length from the words.
+
+```text
+# seconds or ? | picture or - | words | what happens
+2.5 | kitchen.jpg | | She waits at the table.
+?   | -           | Did you make this yourself? | She turns the plate round.
+```
+
+```bash
+videotools board board.txt board/
+videotools review board/ --stage board --kind heart     # what would a stranger feel, and where are they cold?
+```
 
 ## Choose the best take
 
@@ -272,6 +290,7 @@ videotools timeline film.mp4 sheets/
 videotools review sheets/ --kind timing     # what drags, what would no real person do?
 videotools review sheets/ --kind meaning    # what does a stranger not understand?
 videotools review sheets/ --kind hold       # where would viewers leave, and what would they see again?
+videotools review sheets/ --kind heart      # what does a stranger feel, and what is cheap or cold?
 ```
 
 A reviewer who has heard your opinion repeats it. Each one here is therefore a separate process in an empty folder: no project
@@ -286,6 +305,25 @@ videotools review sheets/ --leak "too slow" --leak "the closet"
 mentioned, and missed some that a person had seen at once. `hold` is the exception that passed a test against real viewers: it
 shows which stretch of a film is its weakest, not whether the film is good. [docs/reviewing.md](docs/reviewing.md) has the numbers, and shows how
 to test a reviewer before you rely on it.
+
+### Questions that learn
+
+An open question finds new faults. But it does not ask every reader about the old ones, so a fault can come back unseen.
+`videotools rubric` turns each fault you have met into a question that outlives the film:
+
+```bash
+videotools rubric rubric.txt --new                                        # an example to replace with your own
+videotools rubric rubric.txt --ask board/ --stage board --version draft-1 # ask before you film
+videotools rubric rubric.txt --ask sheets/ --version cut-1                # and again on the cut
+videotools rubric rubric.txt --learn answers/*.txt --version cut-1        # what did open readers name by themselves?
+videotools rubric rubric.txt                                              # what is each question worth so far?
+```
+
+A question has no power because it sounds clever. Once you write down what was really wrong with a version, in
+`rubric.known.txt`, the record shows which questions saw it. Only one that caught a real fault, left a good version alone and was
+never wrong at that stage is `trusted`, prints `WRONG` and ends the command with 1. Every other one only says `LOOK`. Change its
+wording, and it starts again. `--learn` offers the lines for both files; it does not write them, because you should look at the
+film first. [docs/reviewing.md](docs/reviewing.md#a-rubric-that-learns) shows what our own questions were worth.
 
 ## macOS helpers
 

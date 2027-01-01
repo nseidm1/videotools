@@ -6,6 +6,7 @@ import sys
 from videotools import (
     __version__,
     align,
+    board,
     changes,
     cut,
     delivery,
@@ -17,6 +18,7 @@ from videotools import (
     notes,
     review,
     rooms,
+    rubric,
     sheet,
     shots,
     shrink,
@@ -95,7 +97,35 @@ def _notes(args):
 
 
 def _review(args):
-    return _answers(review.ask(args.folder, args.kind, args.count, args.model, args.leak))
+    who = (args.count, args.model, args.leak, args.stage)
+    return _answers(review.ask(args.folder, args.kind, *who))
+
+
+def _board(args):
+    made, sheets = board.write(args.table, args.folder)
+    print("\n".join(map(str, sheets)))
+    print(f"{len(made)} shots, {made[-1].start + made[-1].seconds:.1f} s")
+    return 0
+
+
+def _rubric(args):
+    if args.new:
+        rubric.start(args.rubric)
+        print(args.rubric)
+        return 0
+    if args.ask or args.learn:
+        if not args.version:
+            raise ValueError("Say which version this is: --version cut-3")
+    if args.learn:
+        who = (args.version, args.model, args.leak)
+        text, wrong = rubric.learn(args.rubric, args.learn, *who), False
+    elif args.ask:
+        who = (args.count, args.model, args.leak)
+        text, wrong = rubric.ask(args.rubric, args.ask, args.version, args.stage, *who)
+    else:
+        text, wrong = rubric.report(args.rubric), False
+    print(text)
+    return 1 if wrong else 0
 
 
 def _answers(results):
@@ -282,11 +312,30 @@ def parser():
     one.add_argument("--edit", help="the edit list or the shots, to name the shot of a note")
 
     one = add("review", _review, "ask isolated reviewers about the sheets (needs Claude Code)")
-    one.add_argument("folder", help="a folder written by `videotools timeline`")
+    one.add_argument("folder", help="a folder written by `videotools timeline` or `board`")
+    one.add_argument("--stage", choices=review.STAGES, default="cut", help="what it shows (cut)")
     one.add_argument("--kind", choices=review.KINDS, default="timing")
     one.add_argument("--count", type=_positive(int), default=3, help="number of reviewers (3)")
     one.add_argument("--model", default="haiku")
     one.add_argument("--leak", action="append", default=[], help="a word no reviewer may have seen")
+
+    one = add("board", _board, "lay a story out as sheets before anything is filmed")
+    one.add_argument("table", help="a line `seconds or ? | picture or - | words | act` per shot")
+    one.add_argument("folder", help="where the sheets go")
+
+    one = add("rubric", _rubric, "ask readers your own questions, and learn which ones to trust")
+    one.add_argument("rubric", help="the questions; the answers are kept beside them")
+    how = one.add_mutually_exclusive_group()
+    how.add_argument("--new", action="store_true", help="write an example to start from")
+    how.add_argument("--ask", metavar="SHEETS", help="ask about a folder of sheets")
+    how.add_argument(
+        "--learn", metavar="ANSWER", nargs="+", help="find truths and questions in open answers"
+    )
+    one.add_argument("--version", help="the name of what the sheets show, like cut-3")
+    one.add_argument("--stage", choices=review.STAGES, default="cut", help="what they show (cut)")
+    one.add_argument("--count", type=_positive(int), default=4, help="number of readers (4)")
+    one.add_argument("--model", default="sonnet", help="the model of the readers (sonnet)")
+    one.add_argument("--leak", action="append", default=[], help="a word no reader may have seen")
 
     one = add("delivery", _delivery, "check a finished file before it goes out")
     one.add_argument("video")

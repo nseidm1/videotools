@@ -16,7 +16,17 @@ from dataclasses import dataclass
 from pathlib import Path
 
 PROMPTS = Path(__file__).parent / "prompts"
-KINDS = ("timing", "meaning", "hold")
+KINDS = ("timing", "meaning", "hold", "heart")
+STAGES = {
+    "words": "sheets of cards, nothing is drawn yet: one card for every moment, read left to "
+    "right, top to bottom, says what will be seen. Under each are the second at which it begins, "
+    "how long it lasts and the words spoken in it",
+    "board": "sheets of a storyboard: one picture for every shot, read left to right, top to "
+    "bottom. Under each are the second at which the shot begins, how long it lasts and the words "
+    "spoken in it",
+    "cut": "sheets: frames at a fixed interval, read left to right, top to bottom. Under each "
+    "frame are the second and the words that begin there",
+}
 
 
 @dataclass
@@ -96,9 +106,13 @@ def _run(prompt, model, *options, folder):
     return done.stdout, failed if done.returncode else ""
 
 
-def _ask(folder, files, kind, model, leaks):
+def prompt_for(kind, stage="cut"):
+    """The questions of one kind, with what the reviewer will see at this stage."""
+    return (PROMPTS / f"{kind}.md").read_text(encoding="utf-8").replace("{sheets}", STAGES[stage])
+
+
+def _ask(folder, files, prompt, model, leaks):
     names = ", ".join(files)
-    prompt = (PROMPTS / f"{kind}.md").read_text(encoding="utf-8")
     prompt += f"\nThe files are in your working folder: {names}. Open every one before you answer."
     options = ["--tools", "Read", "--allowedTools", "Read"]
     options += ["--output-format", "stream-json", "--verbose"]
@@ -112,26 +126,31 @@ def _ask(folder, files, kind, model, leaks):
     return Review(answer, judge(answer, seen, opened, files, leaks))
 
 
-def _read(script, model):
-    prompt = (PROMPTS / "script.md").read_text(encoding="utf-8") + f"\n{script}\n"
+def answer(kind, text, model, leaks=()):
+    """Let one reader who sees nothing else answer the questions of a kind about a text."""
+    prompt = (PROMPTS / f"{kind}.md").read_text(encoding="utf-8") + f"\n{text}\n"
     with tempfile.TemporaryDirectory(prefix="review-") as empty:
-        answer, failed = _run(prompt, model, "--tools", "", folder=empty)
-    return Review(answer.strip(), failed or ("" if answer.strip() else "it gave no answer"))
+        said, failed = _run(prompt, model, "--tools", "", folder=empty)
+    return Review(said.strip(), failed or judge(said.strip(), prompt, (), (), leaks))
 
 
 def read(script, count=3, model="haiku"):
     """Let `count` readers who know nothing about it read a bare script side by side."""
     with ThreadPoolExecutor(min(count, 6)) as pool:
-        return list(pool.map(lambda _: _read(script, model), range(count)))
+        return list(pool.map(lambda _: answer("script", script, model), range(count)))
 
 
-def ask(folder, kind="timing", count=3, model="haiku", leaks=()):
-    """Run `count` reviewers side by side on the sheets in `folder`."""
+def ask(folder, kind="timing", count=3, model="haiku", leaks=(), stage="cut", prompt=""):
+    """Run `count` reviewers side by side on the sheets in `folder`.
+
+    `stage` says what the sheets show. `prompt` asks something else than the questions of a kind.
+    """
     files = sorted(path.name for path in Path(folder).glob("sheet-*.jpg"))
     if not files:
-        raise ValueError(f"There are no sheets in {folder}. Run `videotools timeline` first.")
+        raise ValueError(f"No sheets in {folder}. Run `videotools timeline` or `board` first.")
+    prompt = prompt or prompt_for(kind, stage)
     if kind == "timing" and (Path(folder) / "silences.txt").exists():
         files.append("silences.txt")
     with ThreadPoolExecutor(min(count, 6)) as pool:
-        jobs = [pool.submit(_ask, folder, files, kind, model, leaks) for _ in range(count)]
+        jobs = [pool.submit(_ask, folder, files, prompt, model, leaks) for _ in range(count)]
         return [job.result() for job in jobs]

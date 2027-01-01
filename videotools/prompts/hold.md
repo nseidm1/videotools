@@ -1,6 +1,5 @@
 You are seeing a short video for the first time, alone, on a phone, with a hundred other videos one thumb away. You get it as
-sheets: frames at a fixed interval, read left to right, top to bottom. Under each frame are the second and the words that
-begin there. You know nothing about the video, and nobody will explain it. Go through it once from the start.
+{sheets}. You know nothing about the video, and nobody will explain it. Go through it once from the start.
 
 Be honest, not polite. Most videos lose most people. Answer only from what is shown and said, in exactly this form, each
 answer on one line:

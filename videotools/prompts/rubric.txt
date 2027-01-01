@@ -1,0 +1,16 @@
+# A rubric: what readers are asked about every version, and what each question has learned.
+# name | the earliest stage that can answer it: words, board, cut | the answer that is good | the question
+#
+# Ask it about a version:    videotools rubric THIS.txt --ask SHEETS --version cut-3 --stage cut
+# Say what is really true:   a line `name | version | fault or fine` in THIS.known.txt
+# See what it is worth:      videotools rubric THIS.txt
+#
+# Every fault that people name and no question covers becomes a new line here. Ask about what can
+# be seen, never for an opinion, and never name the place where you expect the fault.
+
+stakes | words | yes | Is it shown or said what the main figure loses if it goes wrong?
+cause | words | no | Does anything important happen without a reason you saw before it?
+ending | words | yes | Does the last moment give something from the beginning a new meaning?
+advert | board | no | Could any shot be taken out and run as an advertisement for a product or an app?
+twice | board | no | Does any picture or joke come back without anything new in it?
+confused | board | no | Is there an object or a person where you had to guess what or who it is?

@@ -58,6 +58,40 @@ Read it for what it is. The link is real but modest: in 4 of the 20 films it poi
 inside one film and says nothing about whether one film is better than another. Replayed is also not the same as watched to the
 end. Use it to choose which stretch to work on first, and ask the same question again after the change.
 
+## How early can readers see a fault?
+
+We had a finished film whose early versions had cost most of their work after filming. So we asked afterwards: would readers
+have seen the same faults sooner? Eight fresh readers each saw the script on bare cards, a board with one picture for each
+shot, and a cut of still pictures with voices. Their answers were compared with those of readers of the filmed version. Eight
+marks were written down first, and seven were needed.
+
+| What they saw             | Marks met | Rank correlation of the pull of each stretch with the filmed cut |
+| ------------------------- | --------- | ---------------------------------------------------------------- |
+| Script on cards           | 4 of 8    | 0.65                                                             |
+| One picture for a shot    | 5 of 8    | 0.91                                                             |
+| Still pictures with sound | 7 of 8    | 0.88                                                             |
+
+So a cut of stills can stand in for a filmed one, and it is the place to decide whether to film at all. The board failed as a
+full replacement, but all its readers named the three faults that later cost four rounds of work. Look at a board first, then at
+the stills, and film last. This is one film.
+
+## A rubric that learns
+
+Then we turned nine known faults into yes-or-no questions and asked 40 fresh readers about five versions whose faults were
+known, on full sheets and on boards. Four of the questions could prove themselves, and we wanted three to do so. **Only two
+did**, on the sheets and on the boards alike:
+
+- Two were right every time: 4 of 4 readers against the faulty versions, 0 of 4 against the good ones.
+- One seemed to raise a false alarm. It was right, and our own note of what was wrong with that version was not.
+- One was blind: it asked readers to count how often something comes back, and they did not.
+
+Two lessons are built into `videotools rubric`. A question that sounds right can be useless, so it has to earn its power. And
+board and sheets agreed on 43 of 45 answers, so most such questions can be asked before anything is filmed.
+
+`--learn` sorts what open readers wrote into the same list. Compared with our sorting by hand it decided 27 of 29 cases and
+agreed in 24, above the mark we had set. It was right whenever it said "fault". All three mistakes were a "fine" that only meant
+that nobody had mentioned it. That is why it offers "fine" as a remark and "fault" as a line.
+
 ## Keeping a reviewer blind
 
 Our first run of that test looked much better: three of three for the scream. It was worthless. The reviewers had been started
