@@ -28,6 +28,7 @@ The tests need ffmpeg. They make their own clips, so there is no test data to do
 1. **A test that fails without it.** For a detector, put the fault into a clip at a known place and let the test look for it.
    Add the opposite too: a clean clip in which it must find nothing.
 2. **`python -m unittest` and `npx prettier@3.10.1 --check .` passing.** Prettier formats the Markdown, JSON and YAML files.
+   For Python, `uvx ruff@0.17.8 check .` looks for slips and `uvx ruff@0.17.8 format .` formats it. GitHub runs all of these.
 3. **No new dependency** where NumPy, ffmpeg or the standard library will do.
 4. **Tools only.** No films, prototypes, stories, sounds or pictures of a production. Keep them in a repository of their own
    and call `videotools` from there. `tests/test_repository.py` fails when it finds some.

@@ -4,7 +4,9 @@ Only the parts of a shot that stand still are measured, so the people in it do n
 shots show the same place from the same position is found from the small details of the walls.
 """
 
-from typing import NamedTuple, Optional
+from __future__ import annotations
+
+from typing import NamedTuple
 
 import numpy as np
 
@@ -57,9 +59,9 @@ class Row(NamedTuple):
     """A view, how it differs from the one before it, and from the usual state of its place."""
 
     view: View
-    before: Optional[View]
-    step: Optional[Change]
-    change: Optional[Change]
+    before: View | None
+    step: Change | None
+    change: Change | None
 
     @property
     def jumps(self):
@@ -147,7 +149,7 @@ def _walls(one, other, least):
     return a[usual], b[usual]
 
 
-def compare(one, other, least=ALIKE) -> Optional[Change]:
+def compare(one, other, least=ALIKE) -> Change | None:
     """How `other` differs from `one`, or None when they do not show the same place."""
     walls = _walls(one, other, least)
     if walls is None:

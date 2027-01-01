@@ -119,8 +119,10 @@ def report(old, new, target=None):
     matrix, agree = fit(fields, tight=max(1.0, wide / 1920))
     off = np.linalg.norm(fields.off[agree], axis=1)
     lines = [
-        f"{agree.sum()} of {len(agree)} fields agree. "
-        f"Off by {off.mean():.1f} pixels, at most {off.max():.1f}."
+        (
+            f"{agree.sum()} of {len(agree)} fields agree. "
+            f"Off by {off.mean():.1f} pixels, at most {off.max():.1f}."
+        )
     ]
     if target:
         done = move(after, matrix)

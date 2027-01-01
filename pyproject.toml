@@ -25,3 +25,10 @@ version = { attr = "videotools.__version__" }
 
 [tool.setuptools.package-data]
 videotools = ["notes.html", "prompts/*.md", "prompts/*.txt"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+extend-ignore = ["SIM905"] # a long list of words reads better as text that is split

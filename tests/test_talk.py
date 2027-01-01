@@ -4,6 +4,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from typing import ClassVar
 from unittest import mock
 
 import numpy as np
@@ -21,7 +22,7 @@ def tone(seconds, level=0.3, rate=16000, pitch=150):
 
 
 class Conversation(unittest.TestCase):
-    LINES = {
+    LINES: ClassVar = {
         "ask.wav": ["Ada", "Did you make this yourself?", "say"],
         "lie.wav": ["Ben", "From scratch, I promise!", "say"],
     }

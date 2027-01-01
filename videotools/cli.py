@@ -140,9 +140,8 @@ def _rubric(args):
         rubric.start(args.rubric)
         print(args.rubric)
         return 0
-    if args.ask or args.learn:
-        if not args.version:
-            raise ValueError("Say which version this is: --version cut-3")
+    if (args.ask or args.learn) and not args.version:
+        raise ValueError("Say which version this is: --version cut-3")
     if args.learn:
         who = (args.version, args.model, args.leak)
         text, wrong = rubric.learn(args.rubric, args.learn, *who), False

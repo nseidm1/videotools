@@ -12,7 +12,7 @@ TEMPLATE = Path(__file__).parent / "prompts" / "story.txt"
 HEAD = ("plot", "hero", "want", "obstacle", "cast")
 KINDS = ("say", "do", "sound", "title")
 COLUMNS = 9
-GREETING = re.compile(r"\b(hello|hi|hey|good morning|i'm here|i am here)\b", re.I)
+GREETING = re.compile(r"\b(hello|hi|hey|good morning|i'm here|i am here)\b", re.IGNORECASE)
 FILLER = frozenset(
     """
     a an the i i'm you he she it we they is isn't are am was be to of in on at and or but not no

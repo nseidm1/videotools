@@ -110,7 +110,9 @@ def parse(text, checks):
     found = {}
     for check in checks:
         name = re.escape(check.name)
-        answer = re.search(rf"^\W*{name}\W*:\W*(yes|no)\b\W*(.*)$", text, re.M | re.I)
+        answer = re.search(
+            rf"^\W*{name}\W*:\W*(yes|no)\b\W*(.*)$", text, re.MULTILINE | re.IGNORECASE
+        )
         if answer:
             found[check.name] = answer[1].lower() == "yes", answer[2].strip()
     return found
@@ -193,7 +195,7 @@ def learn(path, files, version, model="sonnet", leaks=()):
         raise ValueError(f"The answers could not be compared: {result.problem}.")
     lines = [f"For {Path(path).with_suffix('.known.txt').name}, after a look at the film:"]
     for check in checks:
-        found = re.search(rf"^\W*{re.escape(check.name)}\W*:(.*)$", result.text, re.M)
+        found = re.search(rf"^\W*{re.escape(check.name)}\W*:(.*)$", result.text, re.MULTILINE)
         if not found:
             lines.append(f"# {check.name} | {version} | no answer")
             continue
@@ -205,7 +207,7 @@ def learn(path, files, version, model="sonnet", leaks=()):
         lines.append(line + "   <- the file says otherwise" * bool(clash))
         lines[-1] = f"{lines[-1]:45} {named} of {len(files)}"
     lines.append(f"\nFor {Path(path).name}, faults it does not cover:")
-    for row in re.findall(r"^\W*NEW\s*\|(.*)$", result.text, re.M):
+    for row in re.findall(r"^\W*NEW\s*\|(.*)$", result.text, re.MULTILINE):
         cells = [cell.strip() for cell in row.split("|")]
         if len(cells) == 4 and _viewers(cells[0], len(files)) >= need:
             name = re.sub(r"[^a-z0-9-]", "", cells[1].lower())

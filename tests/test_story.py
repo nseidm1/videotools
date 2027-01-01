@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from typing import ClassVar
 from unittest import mock
 
 from videotools import cli, review, story
@@ -78,7 +79,7 @@ class Rules(unittest.TestCase):
 
 
 class Joke(unittest.TestCase):
-    HEAD = {"cast": "Ben > Ada > Tom", "joke": "Nobody listens"}
+    HEAD: ClassVar = {"cast": "Ben > Ada > Tom", "joke": "Nobody listens"}
 
     def found(self, *people, head=HEAD):
         beats = [SimpleNamespace(marks={"joke": person}) for person in people]

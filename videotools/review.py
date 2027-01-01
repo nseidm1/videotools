@@ -96,7 +96,13 @@ def _run(prompt, model, *options, folder):
     command += ["--system-prompt", "You are an attentive, plain-spoken viewer.", *options]
     try:
         done = subprocess.run(
-            command, input=prompt, capture_output=True, text=True, cwd=folder, timeout=900
+            command,
+            input=prompt,
+            capture_output=True,
+            text=True,
+            cwd=folder,
+            timeout=900,
+            check=False,
         )
     except FileNotFoundError:
         return "", "the claude command was not found"

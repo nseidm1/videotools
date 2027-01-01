@@ -10,7 +10,7 @@ from videotools import cli, ffmpeg, notes, shots
 
 
 def data(page):
-    return json.loads(re.search(r'type="application/json">(.*?)</script>', page, re.S)[1])
+    return json.loads(re.search(r'type="application/json">(.*?)</script>', page, re.DOTALL)[1])
 
 
 class Notes(unittest.TestCase):

@@ -1,10 +1,12 @@
 """Finds the event in a recorded noise: how loud it is over time, its peaks, and where to cut it."""
 
+from __future__ import annotations
+
 import re
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import NamedTuple, Optional
+from typing import NamedTuple
 
 import numpy as np
 
@@ -21,7 +23,7 @@ class Noise(NamedTuple):
     length: float
     levels: np.ndarray
     peaks: list
-    cut: Optional[tuple]
+    cut: tuple | None
 
 
 def measure(path):
@@ -66,7 +68,7 @@ def tags(path):
     if done.returncode:
         return None
     best = {}
-    for name, sure in re.findall(r"([^\s,]+) (\d\.\d+)(?=,|$)", done.stdout, re.M):
+    for name, sure in re.findall(r"([^\s,]+) (\d\.\d+)(?=,|$)", done.stdout, re.MULTILINE):
         best[name] = max(best.get(name, 0), float(sure))
     return sorted(best.items(), key=lambda tag: -tag[1])[:4]
 

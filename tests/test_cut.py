@@ -4,6 +4,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from typing import ClassVar
 from unittest import mock
 
 import numpy as np
@@ -116,7 +117,7 @@ class Film(unittest.TestCase):
 
 
 class Words(unittest.TestCase):
-    LINES = [
+    LINES: ClassVar = [
         talk.Line("Ada", "Did you make this?", "say", "a", 1, 2, 0, 4, -20),
         talk.Line("Ben", "From scratch!", "say", "b", 3, 4, 0, 4, -20),
     ]

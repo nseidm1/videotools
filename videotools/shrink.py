@@ -29,7 +29,5 @@ def write(source, target, size_mib, height=None):
         ffmpeg.run("ffmpeg", "-y", "-i", source, *video, "-pass", 1, *log, "-an", "-f", "null", "-")
         limits = ["-maxrate", f"{rate * 2}k", "-bufsize", f"{rate * 4}k"]
         audio = ["-c:a", "aac", "-b:a", f"{AUDIO}k", "-movflags", "+faststart"]
-        ffmpeg.run(
-            "ffmpeg", "-y", "-i", source, *video, *limits, "-pass", 2, *log, *audio, target
-        )
+        ffmpeg.run("ffmpeg", "-y", "-i", source, *video, *limits, "-pass", 2, *log, *audio, target)
     return Path(target).stat().st_size / 2**20
