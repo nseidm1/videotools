@@ -69,6 +69,7 @@ Quiet for 1.5 of 5.0 s, 1 long silences
 | `videotools board TABLE FOLDER`            | Lays a story out as cards with second, length and words, before anything is filmed  |
 | `videotools measure EDIT`                  | Puts numbers on rhythm, hidden cuts and turns of fortune, beside the version before |
 | `videotools rubric RUBRIC`                 | Asks readers your own questions, and learns which of them can be trusted            |
+| `videotools round FOLDER VERSION`          | Builds a version, checks it, lets readers see it, and compares it with the last     |
 | `videotools cut VIDEO EDIT`                | Checks a finished cut for everything at once, with shot and second                  |
 | `videotools talk EDIT LINES`               | Measures waits, pauses, speed and loudness of every spoken line                     |
 | `videotools takes TEXT TAKE ...`           | Ranks takes of a line; one with a wrong word is out                                 |
@@ -332,6 +333,38 @@ A question has no power because it sounds clever. Once you write down what was r
 never wrong at that stage is `trusted`, prints `WRONG` and ends the command with 1. Every other one only says `LOOK`. Change its
 wording, and it starts again. `--learn` offers the lines for both files; it does not write them, because you should look at the
 film first. [docs/reviewing.md](docs/reviewing.md#a-rubric-that-learns) shows what our own questions were worth.
+
+### A round in one command
+
+`videotools round` runs all of this for one version of a film, and stops at the first fault, so that no reader sees a broken cut:
+
+```bash
+videotools round film/ 3 board   # judge film/board-3.txt before anything is filmed
+videotools round film/ 3         # build film/cut-3.mp4, check it, let readers see it, compare it
+videotools round film/ 3 check   # or only some of the steps: build, check, read
+```
+
+What the film needs stands in `film/round.json`. Every line may be left out:
+
+```json
+{
+  "build": ["PYTHON film/edit.py CUT"],
+  "rubric": "rubric.txt",
+  "marks": { "stakes": 1, "unread": 0 },
+  "let_go": { "advert": "the shop sign is the joke" },
+  "before": 2,
+  "leak": ["too slow"]
+}
+```
+
+`build` holds the commands that make the film, with `CUT` for the file to write; they and the path of the rubric start from the
+folder you are in. They leave the edit list in `film/film.json`. `marks` says how many readers may be against a question of the
+rubric. **Write the marks down before the round**, or every result will look good enough. A version that misses one is not passed,
+and the command ends with 1.
+
+Each round prints the answers of version and version before side by side, how strongly every shot holds the readers, and a table of
+the last rounds. Everything is kept in `film/work/r3/`. After a board, `film/gate.json` says whether it passed, so that your own
+programs can refuse to film anything before. A pass means that your marks were met, not that the film is good.
 
 ### Numbers for a cut
 

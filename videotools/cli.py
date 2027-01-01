@@ -21,6 +21,7 @@ from videotools import (
     notes,
     review,
     rooms,
+    rounds,
     rubric,
     sheet,
     shots,
@@ -125,6 +126,11 @@ def _measure(args):
     old = measure.measure(*_version(args.old)) if args.old else None
     print(measure.describe(measure.measure(args.edit, args.video, args.fortune), old))
     return 0
+
+
+def _round(args):
+    done = rounds.Round(args.folder, args.version).run(args.step or rounds.USUAL)
+    return 0 if done else 1
 
 
 def _version(parts):
@@ -369,6 +375,11 @@ def parser():
     one.add_argument("--count", type=_positive(int), default=4, help="number of readers (4)")
     one.add_argument("--model", default="sonnet", help="the model of the readers (sonnet)")
     one.add_argument("--leak", action="append", default=[], help="a word no reader may have seen")
+
+    one = add("round", _round, "build a version, check it, let readers see it, compare it")
+    one.add_argument("folder", help="the folder of the film, with its round.json")
+    one.add_argument("version", type=_positive(int), help="the number of the cut or the board")
+    one.add_argument("step", nargs="*", help="board, build, check, read (the last three)")
 
     one = add("delivery", _delivery, "check a finished file before it goes out")
     one.add_argument("video")
