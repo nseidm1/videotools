@@ -11,6 +11,7 @@
   <a href="#before-you-film-the-story">Story</a> ·
   <a href="#choose-the-best-take">Takes</a> ·
   <a href="#check-a-cut">Cut</a> ·
+  <a href="#smooth-cuts-between-four-windows">Smooth cuts</a> ·
   <a href="#before-it-goes-out">Before it goes out</a> ·
   <a href="#blind-reviews">Blind reviews</a> ·
   <a href="#macos-helpers">macOS helpers</a>
@@ -68,6 +69,7 @@ Quiet for 1.5 of 5.0 s, 1 long silences
 | `videotools talk EDIT LINES`               | Measures waits, pauses, speed and loudness of every spoken line                   |
 | `videotools takes TEXT TAKE ...`           | Ranks takes of a line; one with a wrong word is out                               |
 | `videotools lips SHEET SOUND BOX CLIP ...` | Finds the take whose lips are on the voice                                        |
+| `videotools moves VIDEO EDIT OUT`          | Turns the hard cuts of a film in four windows into smooth moves of a camera       |
 | `videotools voices REF TAKE ...`           | Sorts takes of a line by how close their voice is to a reference                  |
 | `videotools align OLD NEW [OUT]`           | Lays a new version of a picture exactly over the old one                          |
 | `videotools noises SOUND ...`              | Finds the event in a recorded noise, its peaks, and where to cut it               |
@@ -180,6 +182,23 @@ more files beside it say what should be there:
 
 With `--old last.mp4 last.json`, whatever you accepted in the last cut is only counted, so that the list holds what is new. To
 see the conversation alone, with numbers for each line, use `videotools talk edit.json talk.json`.
+
+## Smooth cuts between four windows
+
+`videotools moves film.mp4 edit.json smooth.mp4` is for a film that plays in a video call. It hangs the four windows on a wall:
+the camera glides from one face to the next, pulls back to all four and goes into one again. A cut inside one window becomes a
+short fade. The film keeps its length and its sound, so every word stays on its lips. Say in the edit list where each shot is:
+
+```json
+{
+  "windows": { "question": 0, "answer": 3, "everybody": "all" },
+  "moves": { "close-up": [0.2, 0, 0.8], "bang": "cut" }
+}
+```
+
+The windows are 0 and 1 above, 2 and 3 below. A shot with four sources needs no entry. `moves` is for exceptions, by the shot
+that comes in: `"cut"` leaves the cut hard, and three numbers push into the part of the last picture that the new one shows
+(left, top and width, from 0 to 1). Run `videotools cut` on the film before the moves, because a move looks like a jump to it.
 
 ## Before it goes out
 

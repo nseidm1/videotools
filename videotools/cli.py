@@ -10,6 +10,7 @@ from videotools import (
     delivery,
     glitches,
     lips,
+    moves,
     noises,
     review,
     rooms,
@@ -58,6 +59,14 @@ def _shrink(args):
     size = shrink.write(args.video, args.output, args.size, args.height)
     print(f"{args.output}: {size:.1f} MiB")
     return 0 if size <= args.size else 1
+
+
+def _moves(args):
+    made = moves.write(args.video, args.edit, args.output)
+    for move in made:
+        print(f"{move.cut:6}  {move.kind:6}{2 * move.half:3} frames")
+    print(f"{args.output}: {len(made)} moves")
+    return 0
 
 
 def _review(args):
@@ -218,6 +227,11 @@ def parser():
     one.add_argument("output")
     one.add_argument("--size", type=_positive(float), required=True, help="in MiB")
     one.add_argument("--height", type=_positive(int), help="scale to this height")
+
+    one = add("moves", _moves, "turn the cuts between four windows into moves of a camera")
+    one.add_argument("video")
+    one.add_argument("edit", help='the edit list, with "windows": {"shot": 0 to 3}')
+    one.add_argument("output")
 
     one = add("review", _review, "ask isolated reviewers about the sheets (needs Claude Code)")
     one.add_argument("folder", help="a folder written by `videotools timeline`")

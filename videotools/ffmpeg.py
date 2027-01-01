@@ -43,6 +43,11 @@ def video_info(path):
     return int(found[0]), int(found[1]), float(Fraction(found[2]))
 
 
+def color_space(path):
+    """The color matrix that the first video stream names, or "unknown"."""
+    return (_streams(path, "v:0", "color_space") or ["unknown"])[0]
+
+
 def _crop(box):
     left, top, right, bottom = box
     if not (0 <= left < right <= 1 and 0 <= top < bottom <= 1):
