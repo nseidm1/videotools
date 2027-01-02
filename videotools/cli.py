@@ -7,6 +7,7 @@ from pathlib import Path
 from videotools import (
     __version__,
     align,
+    blend,
     board,
     changes,
     cut,
@@ -199,6 +200,11 @@ def _lips(args):
 def _soften(args):
     before, after = soften.soften(args.clip, args.box, args.output, args.most)
     print(f"the widest opening: {before:.0f} pixels before, {after:.0f} now  {args.output}")
+    return 0
+
+
+def _blend(args):
+    print(blend.blend(args.before, args.after, args.output, args.at, args.frames))
     return 0
 
 
@@ -424,6 +430,13 @@ def parser():
     one.add_argument("box", type=_box, help="the mouth as left,top,right,bottom from 0 to 1")
     one.add_argument("output", help="the .mp4 to write, with the same sound")
     one.add_argument("--most", type=float, default=0.5, help="of the widest opening now (0.5)")
+
+    one = add("blend", _blend, "let a shot grow out of the one before it")
+    one.add_argument("before", help="the shot before")
+    one.add_argument("after", help="the shot that grows out of it")
+    one.add_argument("output", help="the .mp4 to write, as long as the second shot")
+    one.add_argument("--at", type=float, help="second where the first one was cut (its end)")
+    one.add_argument("--frames", type=int, default=12, help="how many pictures it takes (12)")
 
     text = "rank takes of a line; those with a wrong word are out"
     one = add("takes", _takes, text)

@@ -12,7 +12,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from videotools import board, ffmpeg, shots
+from videotools import blend, board, ffmpeg, shots
 
 WIDE, HIGH = 160, 90
 BEFORE = 4  # pictures before a cut in which a movement may start
@@ -103,8 +103,8 @@ def carries(samples, second):
     return min(_level(part(at, at + BLOCK)) for at in edges) > min(before, after) - HOLE
 
 
-def seams(video, listed):
-    """Every cut of a film and what helps to hide it."""
+def seams(video, listed, blends=()):
+    """Every cut of a film and what helps to hide it. `blends` are shots that grow in."""
     fps = ffmpeg.video_info(video)[2]
     frames = ffmpeg.frames(video, WIDE, HIGH, gray=True)
     samples = ffmpeg.sound(video, RATE)
@@ -114,7 +114,8 @@ def seams(video, listed):
         if cut >= len(frames):
             raise ValueError(f"The film ends before the cut at {second:.1f} s.")
         names = listed.all[index].name, listed.all[index + 1].name
-        found.append(Seam(second, *names, motion(frames, cut), carries(samples, second)))
+        moving = "blends" if names[1] in blends else motion(frames, cut)
+        found.append(Seam(second, *names, moving, carries(samples, second)))
     return found
 
 
@@ -248,9 +249,9 @@ def measure(edit, video=None, answers=None):
         raise ValueError(f"{edit} has no shots.")
     numbers, found, mean = rhythm([shot.seconds for shot in listed]), [], np.zeros(0)
     if video:
-        found = seams(video, listed)
+        found = seams(video, listed, blend.load(edit))
         for name, good in (
-            ("cuts on a movement", [bool(seam.moving) for seam in found]),
+            ("cuts on a movement or blend", [bool(seam.moving) for seam in found]),
             ("cuts with sound across", [seam.carried for seam in found]),
             ("cuts with neither", [not seam.moving and not seam.carried for seam in found]),
         ):

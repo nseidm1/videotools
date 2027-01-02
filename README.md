@@ -74,6 +74,7 @@ Quiet for 1.5 of 5.0 s, 1 long silences
 | `videotools talk EDIT LINES`               | Measures waits, pauses, speed and loudness of every spoken line                     |
 | `videotools takes TEXT TAKE ...`           | Ranks takes of a line; one with a wrong word is out                                 |
 | `videotools lips SHEET SOUND BOX CLIP ...` | Finds the take whose lips are on the voice                                          |
+| `videotools blend BEFORE AFTER OUTPUT`     | Lets a shot grow out of the one before it, for a change of place or time            |
 | `videotools soften CLIP BOX OUTPUT`        | Makes a mouth that opens too wide open less, and keeps the rest of the picture      |
 | `videotools extend OUT TAKE ...`           | Joins takes that go on from each other into one long take, and measures every joint |
 | `videotools moves VIDEO EDIT OUT`          | Turns the hard cuts of a film in four windows into smooth moves of a camera         |
@@ -164,6 +165,8 @@ mouth's left, top, right and bottom in the first picture, as parts of it. The bo
 turns away or leans in. For each take it says how well the open mouth follows the vowels (above 0.6 is good), by how many
 pictures it is late, and whether it moves before the first word or behind the last one. The sheet shows all takes under the
 voice, picture by picture.
+
+`videotools blend office.mp4 home.mp4 joined.mp4 --at 3.2 --frames 12` is for a change of place or time. The old shot goes on behind its cut, at second 3.2, while the new one appears, and the new one keeps its length. An edit list names such shots as `"blends": {"home": 12}`, and `videotools measure` counts them as made.
 
 `videotools soften take.mp4 0.4,0.5,0.6,0.7 calmer.mp4` is for a take that is right except that its mouth opens too wide. It
 lifts the lower lip in the pictures where the mouth is widest, lets the chin even that out, and leaves small movements and the
