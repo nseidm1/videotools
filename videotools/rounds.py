@@ -46,7 +46,8 @@ TELL = {
 }
 KEPT = ("cuts a minute", "middle shot length", "cuts with neither", "longest time without change")
 BESIDE = ("talk.json", "order.json")  # what `videotools cut` looks for beside an edit list
-NEAR = 0.7  # seconds between the begin of a line and the time its first word is heard
+NEAR = 0.7  # seconds by which a word may be heard outside its line
+EARLY = 2.0  # seconds for a word that the line really has
 SHOWN = 6  # rounds in the table
 
 
@@ -77,22 +78,28 @@ def _plain(word):
 
 
 def voiced(heard, lines):
-    """The heard words, with VOICE 2: before the first one of every line of the second voice.
+    """The heard words, with VOICE 2: before every line of the second voice.
 
     Readers see sheets and hear nothing. Without this they cannot tell who speaks, and a viewer can.
+    A recognizer can hear a word more than a second too early, which puts it under the face of
+    somebody else. The sound of a line says when it is spoken, so its words stay inside it.
     """
-    numbers, marks = {}, []
+    numbers, marks, placed = {}, [], []
     for line in lines:
         number = numbers.setdefault(line.who, len(numbers) + 1)
-        near = [(start, word) for start, word in heard if abs(start - line.start) <= NEAR]
-        same = [start for start, word in near if _plain(word) == _plain(line.text.split()[0])]
-        after = [start for start, _ in near if start >= line.start]
-        if same:
-            first = min(same, key=lambda start: abs(start - line.start))
-        else:
-            first = min(after, default=line.start)
-        marks.append((first, f"VOICE {number}:"))
-    return sorted([*marks, *heard], key=lambda word: word[0])
+        marks.append((line.start, f"VOICE {number}:"))
+    for start, word in heard:
+        near = []
+        for line in lines:
+            away = max(line.start - start, start - line.end, 0)
+            own = _plain(word) in [_plain(one) for one in line.text.split()]
+            if away <= (EARLY if own else NEAR):
+                near.append((not own, away, line.start, line.end))
+        if near:
+            _, _, first, last = min(near)
+            start = min(max(start, first), last)
+        placed.append((start, word))
+    return sorted([*marks, *placed], key=lambda word: word[0])
 
 
 def hearts(texts):

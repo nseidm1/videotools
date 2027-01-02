@@ -362,7 +362,7 @@ folder you are in. They leave the edit list in `film/film.json`. `marks` says ho
 rubric. **Write the marks down before the round**, or every result will look good enough. A version that misses one is not passed,
 and the command ends with 1.
 
-If `talk.json` lies beside the edit list, the words on the sheets carry the number of the voice that speaks them, `VOICE 2:`.
+If `talk.json` lies beside the edit list, the words on the sheets carry the number of the voice that speaks them, `VOICE 2:`, and stand at the time the sound of their line is heard, even if the recognizer was early.
 Readers cannot hear, and without it they ask who is speaking where every viewer knows.
 
 Each round prints the answers of version and version before side by side, how strongly every shot holds the readers, and a table of

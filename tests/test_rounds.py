@@ -61,6 +61,16 @@ class Parts(unittest.TestCase):
         self.assertEqual(told, "VOICE 1: who lied? VOICE 2: Mi. VOICE 1: You?")
         self.assertEqual(rounds.voiced(heard, []), heard)
 
+    def test_a_word_heard_too_early_stays_in_its_own_line(self):
+        lines = [
+            talk.Line("Ada", "Lucky guy.", "say", "", 1.0, 2.0, 0, 0, 0),
+            talk.Line("Ben", "Welcome to us!", "say", "", 3.2, 4.0, 0, 0, 0),
+        ]
+        heard = [(1.1, "lucky"), (1.5, "guy"), (2.1, "welcome"), (3.3, "to"), (4.1, "us")]
+        placed = rounds.voiced([*heard, (9.0, "hum")], lines)
+        self.assertEqual(placed[3:5], [(3.2, "VOICE 2:"), (3.2, "welcome")])
+        self.assertEqual(placed[-2:], [(4.0, "us"), (9.0, "hum")])
+
     def test_the_table_leaves_open_what_a_round_did_not_ask(self):
         one = {"cut": 1, "stage": "board", "against": {"a": [3, 4]}, "heart": [5, 6], "numbers": {}}
         two = {"cut": 2, "stage": "cut", "against": {}, "heart": [], "numbers": {"pace": 20.0}}
@@ -208,7 +218,7 @@ class Film(unittest.TestCase):
         (self.folder / "talk.json").write_text(said, encoding="utf-8")
         code, text = self.round(1, "build", "read")
         self.assertEqual(code, 0, text)
-        self.assertEqual(written.call_args.kwargs["words"], [(0.5, "VOICE 1:"), (0.5, "where")])
+        self.assertEqual(written.call_args.kwargs["words"], [(0.4, "VOICE 1:"), (0.5, "where")])
 
     def test_a_cut_can_be_compared_with_a_board(self):
         self.play(words, "recognizer", return_value=None)
