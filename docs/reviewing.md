@@ -105,7 +105,17 @@ Research on long films, novels and pitches found that stories with more and bigg
   which is inside the range of the readers.
 
 So the line is steady, but it misses a change that matters. Use it to find a stretch in which nothing changes, not to choose
-between two cuts. This is one story, and nothing here shows that more turns bring more viewers.
+between two cuts.
+
+Then we asked whether the turns say anything about viewers, on 44 published short videos: 22 pairs of a hit and a weaker video
+of the same channel. The marks were written down first and the test ran once.
+
+- **Passed: readers agree.** Two readers of one film correlate 0.89 on average. The mark was 0.70.
+- **Failed: hits turn more.** The hit had more swing in 10 of 22 pairs. The mark was 65 %, and a coin gives half.
+- **Failed: turns are watched again.** On 30 new films the link between a change of fortune and the replay curve was 0.15. That is
+  more than chance, but under the mark of 0.20.
+
+So do not add a reversal because this number is low.
 
 ## Keeping a reviewer blind
 
