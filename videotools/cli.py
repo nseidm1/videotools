@@ -33,6 +33,7 @@ from videotools import (
     takes,
     talk,
     timeline,
+    trim,
     voices,
 )
 from videotools.ffmpeg import MediaError
@@ -126,6 +127,19 @@ def _board(args):
 def _measure(args):
     old = measure.measure(*_version(args.old)) if args.old else None
     print(measure.describe(measure.measure(args.edit, args.video, args.fortune), old))
+    return 0
+
+
+def _trim(args):
+    who = (args.count, args.model, args.leak, args.stage)
+    verdicts, found = trim.ask(args.edit, args.scenes, args.folder, *who)
+    print(trim.describe(verdicts, filter(None, (trim.missing(one.text) for one in found))))
+    for number, one in enumerate(found, 1):
+        if one.problem:
+            print(f"reader {number} does not count: {one.problem}")
+    if args.save:
+        review.save(found, args.save, "trim")
+        trim.save(verdicts, Path(args.save) / "trim.json")
     return 0
 
 
@@ -386,6 +400,16 @@ def parser():
     one.add_argument("folder", help="the folder of the film, with its round.json")
     one.add_argument("version", type=_positive(int), help="the number of the cut or the board")
     one.add_argument("step", nargs="*", help="board, build, check, read (the last three)")
+
+    one = add("trim", _trim, "let readers say, scene by scene, what a long version can lose")
+    one.add_argument("edit", help="the edit list or the shots")
+    one.add_argument("scenes", help="a line `first shot | what happens [| stays]` per scene")
+    one.add_argument("folder", help="a folder written by `videotools timeline` or `board`")
+    one.add_argument("--stage", choices=review.STAGES, default="cut", help="what it shows (cut)")
+    one.add_argument("--count", type=_positive(int), default=8, help="number of readers (8)")
+    one.add_argument("--model", default="sonnet", help="the model of the readers (sonnet)")
+    one.add_argument("--leak", action="append", default=[], help="a word no reader may have seen")
+    one.add_argument("--save", metavar="FOLDER", help="keep the answers and trim.json there")
 
     one = add("delivery", _delivery, "check a finished file before it goes out")
     one.add_argument("video")

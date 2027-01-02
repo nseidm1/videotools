@@ -69,6 +69,7 @@ Quiet for 1.5 of 5.0 s, 1 long silences
 | `videotools board TABLE FOLDER`            | Lays a story out as cards with second, length and words, before anything is filmed  |
 | `videotools measure EDIT`                  | Puts numbers on rhythm, hidden cuts and turns of fortune, beside the version before |
 | `videotools rubric RUBRIC`                 | Asks readers your own questions, and learns which of them can be trusted            |
+| `videotools trim EDIT SCENES FOLDER`       | Lets new readers say, scene by scene, what a long first version can do without      |
 | `videotools round FOLDER VERSION`          | Builds a version, checks it, lets readers see it, and compares it with the last     |
 | `videotools cut VIDEO EDIT`                | Checks a finished cut for everything at once, with shot and second                  |
 | `videotools talk EDIT LINES`               | Measures waits, pauses, speed and loudness of every spoken line                     |
@@ -317,6 +318,26 @@ videotools review sheets/ --leak "too slow" --leak "the closet"
 mentioned, and missed some that a person had seen at once. `hold` is the exception that passed a test against real viewers: it
 shows which stretch of a film is its weakest, not whether the film is good. [docs/reviewing.md](docs/reviewing.md) has the numbers, and shows how
 to test a reviewer before you rely on it.
+
+### Cut long, then trim
+
+A film that is cut short from the start leaves nothing to choose from. Make the long version first, name its scenes, and let
+new readers decide what it can lose:
+
+```text
+# scenes.txt: FIRST SHOT | what happens | stays (only for a scene somebody has asked for)
+door | She looks for the key everywhere
+shoe | It is in her shoe | stays
+home | She makes tea
+```
+
+```bash
+videotools trim film.json scenes.txt sheets/ --save answers/
+```
+
+Each reader gives every scene a pull from 0 to 10 and one word: keep, trim or cut. A scene is `OUT` when half of them say cut,
+and `SHORTER` when half say trim or cut. A reader who leaves a scene out does not count. Judge the shorter version with readers
+who have not seen the long one.
 
 ### Questions that learn
 
